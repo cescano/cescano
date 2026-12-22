@@ -17,13 +17,13 @@
 ## `$ status`
 
 <!-- circles:start -->
-<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="assets/scope-streak.svg" width="32%" alt="Current streak: 1 day. Longest: 2 days"></a><a href="https://github.com/cescano/cescano/pull/1"><img src="assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in cescano/cescano, Dec 22, 2026"></a></p>
+<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="assets/scope-streak.svg" width="32%" alt="Current streak: 1 day. Longest: 2 days"></a><a href="https://github.com/cescano/cescano/pull/2"><img src="assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in cescano/cescano, Dec 22, 2026"></a></p>
 <!-- circles:end -->
 
 ## `$ plot contributions`
 
 <!-- graph:start -->
-<p align="center"><picture><img src="assets/graph.svg" width="100%" alt="19 contributions in the last 12 months, as a weekly line, monthly bars and a round radar."></picture></p>
+<p align="center"><picture><img src="assets/graph.svg" width="100%" alt="21 contributions in the last 12 months, as a weekly line, monthly bars and a round radar."></picture></p>
 <!-- graph:end -->
 
 ## `$ study --now`
