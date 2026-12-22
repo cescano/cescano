@@ -17,13 +17,13 @@
 ## `$ status`
 
 <!-- circles:start -->
-<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="../assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="../assets/scope-streak.svg" width="32%" alt="Current streak: 0 days. Longest: 1 day"></a><a href="https://github.com/MnPhilip/ECHOLALIA/pull/19"><img src="../assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in MnPhilip/ECHOLALIA, Nov 29, 2026"></a></p>
+<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="../assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="../assets/scope-streak.svg" width="32%" alt="Current streak: 1 day. Longest: 2 days"></a><a href="https://github.com/cescano/cescano/pull/1"><img src="../assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in cescano/cescano, Dec 22, 2026"></a></p>
 <!-- circles:end -->
 
 ## `$ plot contributions`
 
 <!-- graph:start -->
-<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/graph-312.md#-plot-contributions"><img src="../assets/graph-1.svg" width="100%" alt="17 contributions in the last 12 months, as a weekly line graph. Click for next graph."></a></p>
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/graph-312.md#-plot-contributions"><img src="../assets/graph-1.svg" width="100%" alt="19 contributions in the last 12 months, as a weekly line graph. Click for next graph."></a></p>
 <!-- graph:end -->
 
 ## `$ study --now`
