@@ -446,6 +446,30 @@ def skills():
          css="@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}")
 
 
+# ---------- channel guide ----------
+
+def guide_text():
+    return " ".join(f"{name}, {lang}: {about}." for name, _, lang, about, _ in CFG["guide"])
+
+
+def guide():
+    rows = ""
+    for i, (name, _, lang, about, state) in enumerate(CFG["guide"]):
+        y, lit = 96 + i * 38, state == "live"
+        color, mark = (GREEN, "ON AIR") if lit else (AMBER, "IN PROGRESS")
+        if i % 2:
+            rows += f'<rect x="20" y="{y-26}" width="800" height="36" fill="#ffffff" opacity=".03"/>'
+        rows += (f'<circle cx="46" cy="{y-9}" r="5" fill="{color}"/>'
+                 f'<text x="64" y="{y}" font-size="{fit(name, 240, 18):.1f}" font-weight="700" fill="{TEXT}">{escape(name)}</text>'
+                 f'<text x="330" y="{y}" font-size="15" fill="{BLUE if lang != "Planned" else DIM}">{escape(lang)}</text>'
+                 f'<text x="438" y="{y}" font-size="{fit(about, 248, 15):.1f}">{escape(about)}</text>'
+                 f'<text x="804" y="{y}" text-anchor="end" font-size="13" font-weight="700" fill="{color}">{mark}</text>')
+    head = "".join(f'<text x="{x}" y="58" font-size="14" font-weight="700" fill="{DIM}">{t}</text>'
+                   for x, t in ((36, "PROJECT"), (330, "BUILT WITH"), (438, "WHAT IT DOES")))
+    case("guide", guide_text(), f'<g {MONO} fill="{DIM}"><text x="36" y="34" font-size="17" font-weight="700" fill="{GREEN}">$ ls --all projects/</text>'
+         f'{head}<path d="M36 68H804" stroke="{LINE}" stroke-width="2"/>{rows}</g>', 96 + len(CFG["guide"]) * 38, "PROGRAM GUIDE")
+
+
 # ---------- README blocks ----------
 
 def block(text, name, body):
@@ -511,14 +535,15 @@ def write_blocks(blocks):
 def render():
     data = json.loads(ACTIVITY.read_text())
     days, today, user = data["days"], date.fromisoformat(data["as_of"]), CFG["user"]
-    channels(); stack_scope(); graphs(data, days, today); projects(); skills()
+    channels(); stack_scope(); graphs(data, days, today); projects(); skills(); guide()
     streak_alt, latest_alt = streak_scope(days, today), latest_scope(data["latest"])
     circles = "".join(f'<a href="{escape(url)}"><img src="assets/scope-{n}.svg" width="32%" alt="{escape(alt)}"></a>' for n, url, alt in (
         ("stack", f"https://github.com/{user}?tab=repositories", "Tech stack: " + ", ".join(CFG["stack"])),
         ("streak", f"https://github.com/{user}", streak_alt),
         ("latest", data["latest"]["url"], latest_alt)))
     keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
-    write_blocks({**tv_blocks(dict.fromkeys(PARTS, 1)), "skills": f'<p align="center"><picture><img src="assets/skills.svg" width="100%" alt="{escape(skills_text())}"></picture></p>',
+    write_blocks({**tv_blocks(dict.fromkeys(PARTS, 1)), "guide": f'<p align="center"><picture><img src="assets/guide.svg" width="100%" alt="{escape(guide_text())}"></picture></p>',
+                  "skills": f'<p align="center"><picture><img src="assets/skills.svg" width="100%" alt="{escape(skills_text())}"></picture></p>',
                   "links": f'<p align="center">{keys}</p>',
                   "circles": f'<p align="center">{circles}</p>'})
 

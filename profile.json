@@ -165,5 +165,63 @@
     "The MERN stack",
     "Causal inference and biostatistics",
     "Deployment: Docker, Streamlit, FastAPI"
+  ],
+  "guide": [
+    [
+      "Antibiotic Resistance Gene Prediction",
+      "cescano/Antibiotic-Resistance-Gene-Prediction",
+      "Python",
+      "Predicts which antibiotics a gene defeats, from DNA",
+      "live"
+    ],
+    [
+      "Aquatic Detour",
+      "MnPhilip/ECHOLALIA",
+      "JavaScript",
+      "Underwater puzzle game for a research lab, team of 6",
+      "live"
+    ],
+    [
+      "Bobbi-Bomba",
+      "cescano/Bobbi-Bomba",
+      "Python",
+      "Discord bot: STEM jobs and scholarships for SHPE",
+      "live"
+    ],
+    [
+      "FinEcho",
+      "cescano/FinEcho",
+      "Python",
+      "Stock prices beside what people say about them",
+      "building"
+    ],
+    [
+      "Beeline",
+      "cescano/Beeline",
+      "Planned",
+      "Sends the nearest bus straight to a waiting rider",
+      "building"
+    ],
+    [
+      "Pivot",
+      "cescano/Pivot",
+      "Planned",
+      "Live transcription beside a handwriting canvas",
+      "building"
+    ],
+    [
+      "Wave",
+      "cescano/Wave",
+      "Planned",
+      "A map of where to find menstrual products nearby",
+      "building"
+    ],
+    [
+      "Predicting Period Poverty",
+      "cescano/Predicting-Period-Poverty",
+      "Planned",
+      "Flags regions at high risk of period poverty",
+      "building"
+    ]
   ]
 }
