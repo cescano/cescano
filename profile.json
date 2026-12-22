@@ -1,0 +1,227 @@
+{
+  "user": "cescano",
+  "name": "Catalina Escano",
+  "timezone": "America/Los_Angeles",
+  "streak_unit": "day",
+  "neofetch": [
+    [
+      "user",
+      "Catalina Escano"
+    ],
+    [
+      "study",
+      "Computer Science + Statistics"
+    ],
+    [
+      "goal",
+      "Data science"
+    ],
+    [
+      "stack",
+      "Python, R, Java, C, C++"
+    ],
+    [
+      "home",
+      "Sacramento, CA"
+    ],
+    [
+      "open to",
+      "Internships, research"
+    ]
+  ],
+  "about": [
+    "Hi, I'm Catalina. I study Computer Science and Statistics in Sacramento, CA, and I'm working toward data science.",
+    "With a foundation in Communications, I love bridging the gap between technical knowledge and human understanding."
+  ],
+  "open_to": [
+    "internships",
+    "research",
+    "collaborations"
+  ],
+  "links": [
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/catalinamescano/"
+    },
+    {
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@SacCatalyst"
+    }
+  ],
+  "stack": [
+    "Python",
+    "R",
+    "Java",
+    "C",
+    "C++",
+    "Pandas",
+    "scikit-learn",
+    "TensorFlow",
+    "MongoDB",
+    "Express",
+    "React",
+    "Node.js",
+    "Git",
+    "VS Code"
+  ],
+  "projects": [
+    {
+      "title": "Antibiotic Resistance Gene Prediction",
+      "repo": "cescano/Antibiotic-Resistance-Gene-Prediction",
+      "picture": "chart",
+      "about": "Predicts which class of antibiotics a resistance gene defeats, from its DNA alone.",
+      "did": [
+        "Built the dataset, models and tests across 8 notebooks",
+        "Tested on 122 gene families the model had never seen"
+      ],
+      "tools": "Python, scikit-learn, pandas, BLAST",
+      "chart": {
+        "title": "My model vs BLAST, the standard tool",
+        "names": [
+          "Random Forest",
+          "BLAST"
+        ],
+        "rows": [
+          [
+            "Accuracy",
+            "85.0%",
+            "86.3%",
+            0.85,
+            0.863
+          ],
+          [
+            "Macro F1",
+            "0.47",
+            "0.53",
+            0.469,
+            0.53
+          ],
+          [
+            "Time to predict 1,295 genes",
+            "0.25 s",
+            "12.7 s",
+            0.0197,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Aquatic Detour",
+      "repo": "MnPhilip/ECHOLALIA",
+      "picture": "aquatic-detour.jpg",
+      "about": "An underwater puzzle game made for a university gaming research lab. Senior project, team of 6.",
+      "did": [
+        "Coded the signal flare, bubble and player sprites",
+        "Added the tile drawing system and barriers"
+      ],
+      "tools": "JavaScript, HTML Canvas"
+    },
+    {
+      "title": "Bobbi-Bomba",
+      "repo": "cescano/Bobbi-Bomba",
+      "picture": "commands",
+      "about": "A Discord bot that brings SHPE students STEM jobs, scholarships and events.",
+      "did": [
+        "Wrote 9 slash commands",
+        "Posts a digest of opportunities every week"
+      ],
+      "tools": "Python, discord.py",
+      "commands": [
+        [
+          "/opportunities",
+          "jobs, REUs"
+        ],
+        [
+          "/scholarships",
+          "funding"
+        ],
+        [
+          "/events",
+          "hackathons"
+        ],
+        [
+          "/resumetips",
+          "random tip"
+        ],
+        [
+          "/conganas",
+          "Latino STEM figures"
+        ]
+      ]
+    }
+  ],
+  "coursework": [
+    "Machine Learning",
+    "Statistical Computing with R",
+    "Data Structures & Algorithms",
+    "Databases & SQL",
+    "Probability & Mathematical Statistics",
+    "Bioinformatics / Computational Biology",
+    "Communication for STEM Professionals"
+  ],
+  "learning": [
+    "Deep learning and Transformers with Hugging Face",
+    "The MERN stack",
+    "Causal inference and biostatistics",
+    "Deployment: Docker, Streamlit, FastAPI"
+  ],
+  "guide": [
+    [
+      "Antibiotic Resistance Gene Prediction",
+      "cescano/Antibiotic-Resistance-Gene-Prediction",
+      "Python",
+      "Predicts which antibiotics a gene defeats, from DNA",
+      "live"
+    ],
+    [
+      "Aquatic Detour",
+      "MnPhilip/ECHOLALIA",
+      "JavaScript",
+      "Underwater puzzle game for a research lab, team of 6",
+      "live"
+    ],
+    [
+      "Bobbi-Bomba",
+      "cescano/Bobbi-Bomba",
+      "Python",
+      "Discord bot: STEM jobs and scholarships for SHPE",
+      "live"
+    ],
+    [
+      "FinEcho",
+      "cescano/FinEcho",
+      "Python",
+      "Stock prices beside what people say about them",
+      "building"
+    ],
+    [
+      "Beeline",
+      "cescano/Beeline",
+      "Planned",
+      "Sends the nearest bus straight to a waiting rider",
+      "building"
+    ],
+    [
+      "Pivot",
+      "cescano/Pivot",
+      "Planned",
+      "Live transcription beside a handwriting canvas",
+      "building"
+    ],
+    [
+      "Wave",
+      "cescano/Wave",
+      "Planned",
+      "A map of where to find menstrual products nearby",
+      "building"
+    ],
+    [
+      "Predicting Period Poverty",
+      "cescano/Predicting-Period-Poverty",
+      "Planned",
+      "Flags regions at high risk of period poverty",
+      "building"
+    ]
+  ]
+}
