@@ -1,0 +1,33 @@
+name: Refresh profile
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [profile.json, scripts/**, assets/avatar.png, .github/workflows/refresh.yml]
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Redraw and push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for try in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 scripts/profile.py fetch
+            python3 scripts/profile.py render
+            git add -A
+            git diff --cached --quiet && exit 0
+            git commit -qm "Refresh profile"
+            git push -q origin HEAD:main && exit 0
+            sleep $((try * 2))
+          done
+          exit 1
