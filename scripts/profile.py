@@ -87,41 +87,57 @@ def picture(name, x, y, w, h):
             f'<image href="data:image/png;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}"/>')
 
 
-def monitor(name, title, channel, screen):
-    """One channel. It glitches as it appears, then again every 8 seconds."""
-    tube = "M76 40Q420 22 764 40Q790 42 792 68Q802 230 792 392Q790 418 764 420Q420 438 76 420Q50 418 48 392Q38 230 48 68Q50 42 76 40Z"
-    bands = ((40, 46), (112, 30), (176, 58), (262, 26), (318, 52), (386, 34))
-    clips = "".join(f'<clipPath id="b{i}"><rect x="0" y="{y}" width="840" height="{h}"/></clipPath>' for i, (y, h) in enumerate(bands))
-    tears = "".join(f'<g class="tear" style="--d:{d}px"><g clip-path="url(#b{i})"><rect y="0" width="840" height="450" fill="#07140f"/>'
+GLITCH_CSS = (
+    "@keyframes jump{0%{transform:translate(-16px,10px) skewX(6deg)}20%{transform:translate(12px,-14px)}40%{transform:translate(-6px,4px) skewX(-4deg)}"
+    "60%{transform:translateY(38px)}80%{transform:translateY(-9px)}100%{transform:none}}.jump{animation:jump .8s steps(1)}"
+    "@keyframes tear{0%{opacity:1;transform:translateX(var(--d))}20%{opacity:1;transform:translateX(calc(var(--d)*-.8))}40%{opacity:1;transform:translateX(calc(var(--d)*1.5))}"
+    "60%{opacity:0}70%{opacity:1;transform:translateX(calc(var(--d)*-.4))}90%,100%{opacity:0}}.tear{opacity:0;animation:tear .8s steps(1)}"
+    "@keyframes snow{0%{opacity:.8}15%{opacity:.6}30%{opacity:.45}45%{opacity:.3}60%{opacity:.15}80%,100%{opacity:0}}.snow{opacity:0;animation:snow .8s steps(1)}")
+
+
+def tuned(content, height, on):
+    """A screen's content. When on, it arrives with one burst of static and never glitches again."""
+    if not on:
+        return f"<g>{content}</g>", ""
+    bands = ((.09, .1, 46), (.25, .07, -70), (.39, .13, 30), (.58, .06, -40), (.71, .12, 64), (.86, .08, -26))
+    clips = "".join(f'<clipPath id="b{i}"><rect y="{y*height:.0f}" width="840" height="{h*height:.0f}"/></clipPath>' for i, (y, h, _) in enumerate(bands))
+    tears = "".join(f'<g class="tear" style="--d:{d}px"><g clip-path="url(#b{i})"><rect width="840" height="{height}" fill="#07140f"/>'
                     f'<use href="#s" x="7" opacity=".7" filter="url(#red)"/><use href="#s" x="-7" opacity=".7" filter="url(#cyan)"/></g></g>'
-                    for i, d in enumerate((46, -70, 30, -40, 64, -26)))
-    css = (ROLL + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}"
-           "@keyframes jump{0%{transform:translate(-16px,10px) skewX(6deg)}2%{transform:translate(12px,-14px)}4%{transform:translate(-6px,4px) skewX(-4deg)}6%{transform:translateY(38px)}8%{transform:translateY(-9px)}10%,100%{transform:none}}"
-           ".jump{animation:jump 8s steps(1) infinite}"
-           "@keyframes tear{0%{opacity:1;transform:translateX(var(--d))}2%{opacity:1;transform:translateX(calc(var(--d)*-.8))}4%{opacity:1;transform:translateX(calc(var(--d)*1.5))}6%{opacity:0}7%{opacity:1;transform:translateX(calc(var(--d)*-.4))}9%,100%{opacity:0}}"
-           ".tear{opacity:0;animation:tear 8s steps(1) infinite}"
-           "@keyframes snow{0%{opacity:.8}1.5%{opacity:.6}3%{opacity:.45}4.5%{opacity:.3}6%{opacity:.15}8%,100%{opacity:0}}"
-           ".snow{opacity:0;animation:snow 8s steps(1) infinite}")
-    svg(name, 840, 544, title, f'''
-<defs>{DEFS}{clips}<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
-<filter id="red"><feColorMatrix values="1 1 1 0 0 0 0 0 0 .1 0 0 0 0 .2 0 0 0 1 0"/></filter>
+                    for i, (_, _, d) in enumerate(bands))
+    return f'''<defs>{clips}<filter id="red"><feColorMatrix values="1 1 1 0 0 0 0 0 0 .1 0 0 0 0 .2 0 0 0 1 0"/></filter>
 <filter id="cyan"><feColorMatrix values="0 0 0 0 0 .6 .6 .6 0 0 1 1 1 0 0 0 0 0 1 0"/></filter>
-<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".35 .9" numOctaves="2" seed="{channel}"/><feColorMatrix values="0 0 0 0 .75 0 0 0 0 1 0 0 0 0 .9 3 3 0 0 -2.6"/></filter>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".35 .9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .75 0 0 0 0 1 0 0 0 0 .9 3 3 0 0 -2.6"/></filter></defs>
+<g class="jump"><g id="s">{content}</g></g>{tears}<rect class="snow" width="840" height="{height}" filter="url(#noise)"/>''', GLITCH_CSS
+
+
+def sticky(x, y, what):
+    hand = "font-family=\"'Bradley Hand','Segoe Print','Marker Felt','Comic Sans MS','Comic Neue',cursive\""
+    return (f'<g transform="translate({x} {y}) rotate(-4)"><path d="M5 7H151V104H5Z" fill="#000" opacity=".35"/>'
+            f'<path d="M0 0H148V82L130 100H0Z" fill="#ffe66d"/><path d="M148 82L130 100V82Z" fill="#d9b93b"/><path d="M0 0H148V16H0Z" fill="#f5d84f"/>'
+            f'<g {hand} font-size="25" font-weight="700" fill="#3a2f0b" text-anchor="middle"><text x="73" y="47">click for</text>'
+            f'<text x="72" y="75" textLength="132" lengthAdjust="spacingAndGlyphs">next {what}</text></g></g>')
+
+
+def monitor(number, title, screen):
+    tube = "M76 40Q420 22 764 40Q790 42 792 68Q802 230 792 392Q790 418 764 420Q420 438 76 420Q50 418 48 392Q38 230 48 68Q50 42 76 40Z"
+    content = f'''<g {MONO} font-size="19" fill="{TEXT}">{screen}
+<text x="80" y="402" fill="{GREEN}">CH {number}/3</text><rect class="cur" x="164" y="386" width="11" height="20" fill="{GREEN}"/></g>'''
+    for suffix, on in (("", False), ("-glitch", True)):
+        body, css = tuned(content, 450, on)
+        svg(f"ch-{number}{suffix}.svg", 840, 544, title, f'''
+<defs>{DEFS}<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
 <clipPath id="tube"><path d="{tube}"/></clipPath></defs>
 <path d="M300 490h240l26 44H274z" fill="#1f2328"/><rect x="230" y="528" width="380" height="12" rx="6" fill="#30353c"/>
 <rect x="8" y="4" width="824" height="492" rx="34" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
 <path d="{tube}" fill="#0c0e11" stroke="#0c0e11" stroke-width="20" stroke-linejoin="round"/>
-<g clip-path="url(#tube)"><path d="{tube}" fill="url(#ph)"/>
-<g class="jump"><g id="s" {MONO} font-size="19" fill="{TEXT}">{screen}
-<text x="80" y="402" fill="{DIM}"><tspan fill="{GREEN}">$</tspan> click the screen</text><rect class="cur" x="290" y="386" width="11" height="20" fill="{GREEN}"/>
-<text x="762" y="402" text-anchor="end" font-size="16" fill="{GREEN}">CH {channel}/3</text></g></g>{tears}
-<rect class="snow" x="38" y="22" width="764" height="416" filter="url(#noise)"/>
+<g clip-path="url(#tube)"><path d="{tube}" fill="url(#ph)"/>{body}
 <rect class="roll" width="840" height="80" fill="#8fffd8" opacity=".05"/>
 <rect width="840" height="450" fill="url(#scan)"/><rect x="38" y="22" width="764" height="416" fill="url(#vig)"/>
 <path d="M90 52Q420 36 750 52Q600 70 420 74Q200 78 70 130Q66 66 90 52Z" fill="#fff" opacity=".045"/></g>
-<circle cx="776" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/><rect x="690" y="457" width="60" height="18" rx="9" fill="#1b1e23"/>
-<circle cx="{700 + 20 * (channel - 1)}" cy="466" r="7" fill="#8b939e"/>
-<text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text>''', css)
+<text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text>
+<rect x="150" y="457" width="60" height="18" rx="9" fill="#1b1e23"/><circle cx="{160 + 20 * (number - 1)}" cy="466" r="7" fill="#8b939e"/>
+<circle cx="232" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/>{sticky(668, 390, "screen")}''',
+            ROLL + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}" + css)
 
 
 def prompt(cmd):
@@ -148,7 +164,7 @@ def channels():
     swatches = "".join(f'<rect x="{330 + i * 38}" y="326" width="30" height="16" fill="{c}"/>'
                        for i, c in enumerate(["#f87171", GREEN, AMBER, "#60a5fa", PINK, BLUE, TEXT]))
     face = picture("avatar.png", 87, 129, 200, 200).replace("<image ", '<image style="image-rendering:pixelated" ')
-    monitor("ch-1.svg", terminal_text(), 1, f'''
+    monitor(1, terminal_text(), f'''
 <g filter="url(#glow)">{prompt("neofetch --github")}<text x="330" y="90" font-weight="700" fill="{BLUE}">{CFG["user"]}@github</text>
 <path d="M330 104H760" stroke="{LINE}" stroke-width="2"/>{rows}{swatches}</g>{face}''')
 
@@ -158,13 +174,13 @@ def channels():
             text += f'<text x="80" y="{y}">{escape(ln)}</text>'
             y += 25
         y += 12
-    monitor("ch-2.svg", about_text(), 2,
+    monitor(2, about_text(),
             f'<g filter="url(#glow)" font-size="17">{prompt("cat about-me.txt")}{text}</g>{picture("statistics.png", 446, 82, 310, 291)}')
 
     asks = "".join(f'<text x="80" y="{172 + i * 40}" font-size="22" font-weight="700"><tspan fill="{GREEN}">[ OK ]</tspan> {escape(t)}</text>'
                    for i, t in enumerate(CFG["open_to"]))
     finds = "".join(f'<text x="80" y="{320 + i * 28}"><tspan fill="{BLUE}">[LINK]</tspan> {escape(l["label"])}</text>' for i, l in enumerate(CFG["links"]))
-    monitor("ch-3.svg", hello_text(), 3, f'''<g filter="url(#glow)">{prompt("systemctl status")}
+    monitor(3, hello_text(), f'''<g filter="url(#glow)">{prompt("systemctl status")}
 <text x="80" y="134" fill="{DIM}">Open to:</text>{asks}<text x="80" y="292" fill="{DIM}">Find me on:</text>{finds}</g>{picture("coding.png", 416, 96, 340, 274)}''')
     for l in CFG["links"]:
         svg(f'key-{l["label"].lower()}.svg', 200, 56, l["label"],
@@ -262,15 +278,19 @@ def smooth(pts):
     return out
 
 
-def panel(name, title, total, body, note, css=""):
-    svg(name, 840, 350, title, f'''
-<defs>{DEFS}<clipPath id="c"><rect x="10" y="10" width="820" height="330" rx="22"/></clipPath></defs>
-<rect x="1" y="1" width="838" height="348" rx="28" fill="#30353c" stroke="#5d646e" stroke-width="2"/>
-<g clip-path="url(#c)"><rect width="840" height="350" fill="{SCREEN}"/>
-<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
-<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>
+def panel(number, title, total, body, note, css=""):
+    content = f'''<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
+<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>'''
+    for suffix, on in (("", False), ("-glitch", True)):
+        tuned_body, extra = tuned(content, 350, on)
+        svg(f"graph-{number}{suffix}.svg", 840, 428, title, f'''
+<defs>{DEFS}<clipPath id="c"><rect x="12" y="12" width="816" height="328" rx="22"/></clipPath></defs>
+<rect x="1" y="1" width="838" height="398" rx="28" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
+<g clip-path="url(#c)"><rect width="840" height="350" fill="{SCREEN}"/>{tuned_body}
 <rect class="roll" width="840" height="70" fill="#8fffd8" opacity=".05"/>
-<rect width="840" height="350" fill="url(#scan)" opacity=".7"/><rect width="840" height="350" fill="url(#vig)" opacity=".5"/></g>''', ROLL + css)
+<rect width="840" height="350" fill="url(#scan)" opacity=".7"/><rect width="840" height="350" fill="url(#vig)" opacity=".5"/></g>
+<text x="40" y="376" {MONO} font-size="15" font-weight="700" fill="#aab2bd">GRAPH {number}/3</text>
+<circle cx="150" cy="371" r="6" fill="{GREEN}" filter="url(#glow)"/>{sticky(672, 326, "graph")}''', ROLL + css + extra)
 
 
 def rules(top, L, R, T, B):
@@ -299,7 +319,7 @@ def graphs(data, days, today):
         peak = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{TEXT}" stroke="{SCREEN}" stroke-width="2"/>'
                 f'<text x="{x + 14 * side:.0f}" y="{y-10:.0f}" text-anchor="{"end" if side < 0 else "start"}" '
                 f'font-size="16" font-weight="700" fill="{TEXT}">Busiest week: {n}, {d:%b} {d.day}</text>')
-    panel("graph-wave.svg", f"{total} contributions in 12 months, as a weekly line", total, f'''{rules(top, L, R, T, B)}{ticks}
+    panel(1, f"{total} contributions in 12 months, as a weekly line", total, f'''{rules(top, L, R, T, B)}{ticks}
 <path d="{path}L{R} {B}L{L} {B}Z" fill="{GREEN}" opacity=".14"/><g filter="url(#glow)" fill="none"><path d="{path}" stroke="{GREEN}" stroke-width="3"/>
 <path class="trace" pathLength="1" stroke-dasharray=".05 1" stroke-dashoffset="1.05" d="{path}" stroke="#eafff6" stroke-width="4"/></g>{peak}''',
           note or "One point per week, redrawn daily",
@@ -316,7 +336,7 @@ def graphs(data, days, today):
         bars += f'<text x="{x + w / 2 - 9:.1f}" y="296" text-anchor="middle">{d:%b}</text>'
         if n:
             bars += f'<text x="{x + w / 2 - 9:.1f}" y="{B - h * lit - 6:.1f}" text-anchor="middle" font-size="17" font-weight="700" fill="{TEXT}">{n}</text>'
-    panel("graph-bars.svg", f"{total} contributions in 12 months, as monthly bars", total, bars, note or "One bar per month, redrawn daily")
+    panel(2, f"{total} contributions in 12 months, as monthly bars", total, bars, note or "One bar per month, redrawn daily")
 
     cx, cy, r = 640, 178, 118
     wedges = ""
@@ -332,7 +352,7 @@ def graphs(data, days, today):
     active = sum(1 for d, n in days.items() if n and date.fromisoformat(d) >= start)
     facts = "".join(f'<text x="36" y="{y}" font-size="16">{k}</text><text x="36" y="{y+28}" font-size="24" font-weight="700" fill="{TEXT}">{v}</text>'
                     for y, k, v in ((130, "Busiest month", f"{best[0]:%B}, {best[1]}" if best[1] else "None yet"), (208, "Days with activity", active)))
-    panel("graph-radar.svg", f"{total} contributions in 12 months, as a round monthly radar", total, f'''{facts}{rings}{wedges}
+    panel(3, f"{total} contributions in 12 months, as a round monthly radar", total, f'''{facts}{rings}{wedges}
 <g transform="translate({cx} {cy})"><g class="sweep"><path d="M0 0V-{r}" stroke="{TEXT}" stroke-width="2" opacity=".8"/></g></g>''',
           note or "One slice per month, redrawn daily", SPIN)
 
@@ -353,14 +373,6 @@ def block(text, name, body):
     return pat.sub(lambda m: f"{m[1]}\n{body}\n{m[2]}", text)
 
 
-def switcher(group, options):
-    """Options sharing a name close each other, so opening one swaps the picture."""
-    return "\n".join(
-        f'<details name="{group}"{" open" if i == 0 else ""}>\n<summary><kbd>{key}</kbd> {escape(label)}</summary>\n'
-        f'<img src="assets/{src}" width="100%" alt="{escape(alt)}">\n</details>'
-        for i, (key, label, src, alt) in enumerate(options))
-
-
 def pixel_block():
     user = CFG["user"]
     grid = json.loads(PIXELS.read_text())
@@ -379,22 +391,43 @@ def pixel_block():
     return f'<p align="center">{"<br>".join(lines)}</p>\n\n{credits}'
 
 
+def address(screen, graph, changed):
+    """The page showing this screen and graph. The first pair is the profile itself."""
+    user = CFG["user"]
+    page = f"https://github.com/{user}"
+    if (screen, graph) != (1, 1):
+        page += f"/{user}/blob/main/tv/{changed}-{screen}{graph}.md"
+    return page + ("#-plot-contributions" if changed == "graph" else "")
+
+
+def tv_blocks(screen, graph, changed=None):
+    alt = {1: terminal_text, 2: about_text, 3: hello_text}[screen]()
+    total = plural(json.loads(ACTIVITY.read_text())["total"], "contribution") + " in the last 12 months, as a "
+    kind = {1: "weekly line graph", 2: "monthly bar graph", 3: "round monthly graph"}[graph]
+    shot = lambda url, src, on, alt: (f'<p align="center"><a href="{url}"><img src="assets/{src}{"-glitch" if on else ""}.svg" '
+                                      f'width="100%" alt="{escape(alt)}"></a></p>')
+    return {"screen": shot(address(screen % 3 + 1, graph, "screen"), f"ch-{screen}", changed == "screen", alt + " Click for next screen."),
+            "graph": shot(address(screen, graph % 3 + 1, "graph"), f"graph-{graph}", changed == "graph", total + kind + ". Click for next graph.")}
+
+
 def write_blocks(blocks):
     path = ROOT / "README.md"
     text = path.read_text()
     for name, body in blocks.items():
         text = block(text, name, body)
     path.write_text(text)
-    # GitHub runs no scripts, so a click on the screen opens the same page tuned to the next channel.
-    for n in (2, 3):
-        (ROOT / f"ch{n}.md").write_text(block(text, "screen", screen_block(n)))
-
-
-def screen_block(n):
-    user = CFG["user"]
-    alt = {1: terminal_text, 2: about_text, 3: hello_text}[n]()
-    url = f"https://github.com/{user}" + ("" if n == 3 else f"/{user}/blob/main/ch{n + 1}.md")
-    return f'<p align="center"><a href="{url}"><img src="assets/ch-{n}.svg" width="100%" alt="{escape(alt)} Click for the next channel."></a></p>'
+    # GitHub runs no scripts, so a click opens a copy of the page with one thing changed.
+    # Only the thing that changed uses its -glitch picture, which glitches once as it loads.
+    (ROOT / "tv").mkdir(exist_ok=True)
+    for screen in (1, 2, 3):
+        for graph in (1, 2, 3):
+            for changed in ("screen", "graph"):
+                if (screen, graph) == (1, 1):
+                    continue
+                page = text
+                for name, body in tv_blocks(screen, graph, changed).items():
+                    page = block(page, name, body)
+                (ROOT / f"tv/{changed}-{screen}{graph}.md").write_text(page.replace('src="assets/', 'src="../assets/'))
 
 
 def render():
@@ -407,15 +440,8 @@ def render():
         ("streak", f"https://github.com/{user}", streak_alt),
         ("latest", data["latest"]["url"], latest_alt)))
     keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
-    total = plural(data["total"], "contribution") + " in the last 12 months"
-    write_blocks({
-        "screen": screen_block(1), "links": f'<p align="center">{keys}</p>',
-        "circles": f'<p align="center">{circles}</p>',
-        "graph": switcher("graph", [
-            ("1", "Wave, by week", "graph-wave.svg", total + ", weekly line graph"),
-            ("2", "Bars, by month", "graph-bars.svg", total + ", monthly bar graph"),
-            ("3", "Radar, by month", "graph-radar.svg", total + ", round monthly graph")]),
-        "pixels": pixel_block()})
+    write_blocks({**tv_blocks(1, 1), "links": f'<p align="center">{keys}</p>',
+                  "circles": f'<p align="center">{circles}</p>', "pixels": pixel_block()})
 
 
 # ---------- inputs ----------

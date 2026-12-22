@@ -1,5 +1,5 @@
 <!-- screen:start -->
-<p align="center"><a href="https://github.com/cescano/cescano/blob/main/ch2.md"><img src="assets/ch-1.svg" width="100%" alt="Catalina Escano. user: Catalina Escano. study: Computer Science + Statistics. goal: Data science. stack: Python, R, Java, C, C++. home: Sacramento, CA. open to: Internships, research Click for the next channel."></a></p>
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/screen-21.md"><img src="assets/ch-1.svg" width="100%" alt="Catalina Escano. user: Catalina Escano. study: Computer Science + Statistics. goal: Data science. stack: Python, R, Java, C, C++. home: Sacramento, CA. open to: Internships, research Click for next screen."></a></p>
 <!-- screen:end -->
 
 <!-- links:start -->
@@ -14,21 +14,8 @@
 
 ## `$ plot contributions`
 
-Pick a view:
-
 <!-- graph:start -->
-<details name="graph" open>
-<summary><kbd>1</kbd> Wave, by week</summary>
-<img src="assets/graph-wave.svg" width="100%" alt="17 contributions in the last 12 months, weekly line graph">
-</details>
-<details name="graph">
-<summary><kbd>2</kbd> Bars, by month</summary>
-<img src="assets/graph-bars.svg" width="100%" alt="17 contributions in the last 12 months, monthly bar graph">
-</details>
-<details name="graph">
-<summary><kbd>3</kbd> Radar, by month</summary>
-<img src="assets/graph-radar.svg" width="100%" alt="17 contributions in the last 12 months, round monthly graph">
-</details>
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/graph-12.md#-plot-contributions"><img src="assets/graph-1.svg" width="100%" alt="17 contributions in the last 12 months, as a weekly line graph. Click for next graph."></a></p>
 <!-- graph:end -->
 
 ## `$ ./draw --with-me`
