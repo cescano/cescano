@@ -1,20 +1,44 @@
-<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="assets/monitor.svg" width="100%" alt="A CRT monitor running a terminal: Catalina Escano, Computer Science and Statistics, Sacramento, CA"></a></p>
+<!-- screen:start -->
+<details name="screen" open>
+<summary><kbd>CH 1</kbd> whoami</summary>
+<img src="assets/ch-1.svg" width="100%" alt="Catalina Escano. user: Catalina Escano. study: Computer Science + Statistics. goal: Data science. stack: Python, R, Java, C, C++. home: Sacramento, CA. open to: Internships, research">
+</details>
+<details name="screen">
+<summary><kbd>CH 2</kbd> about me</summary>
+<img src="assets/ch-2.svg" width="100%" alt="Hi, I&#x27;m Catalina. I study Computer Science and Statistics in Sacramento, CA, and I&#x27;m working toward data science. With a foundation in Communications, I love bridging the gap between technical knowledge and human understanding.">
+</details>
+<details name="screen">
+<summary><kbd>CH 3</kbd> say hi</summary>
+<img src="assets/ch-3.svg" width="100%" alt="Open to internships, research and collaborations. Find me on LinkedIn or YouTube.">
+</details>
 
-Hi, I'm Catalina. I study Computer Science and Statistics in Sacramento, CA, and I'm working toward data science. With a foundation in Communications, I love bridging the gap between technical knowledge and human understanding.
+<p align="center"><a href="https://www.linkedin.com/in/catalinamescano/"><img src="assets/key-linkedin.svg" width="150" alt="LinkedIn"></a> <a href="https://www.youtube.com/@SacCatalyst"><img src="assets/key-youtube.svg" width="150" alt="YouTube"></a></p>
+<!-- screen:end -->
 
-**Open to internships, research and collaborations.** Find me on [LinkedIn](https://www.linkedin.com/in/catalinamescano/) or [YouTube](https://www.youtube.com/@SacCatalyst).
+## `$ status`
 
-## `$ ls top-three`
-
-Tap a screen to open the project.
-
-<!-- top3:start -->
-<p align="center"><a href="https://github.com/cescano/Bobbi-Bomba"><img src="assets/scope-1.svg" width="32%" alt="Bobbi-Bomba: Discord bot: jobs for SHPE students"></a><a href="https://github.com/cescano/Beeline"><img src="assets/scope-2.svg" width="32%" alt="Beeline: Sends the nearest bus to the rider"></a><a href="https://github.com/cescano/FinEcho"><img src="assets/scope-3.svg" width="32%" alt="FinEcho: Stock sentiment dashboard"></a></p>
-<!-- top3:end -->
+<!-- circles:start -->
+<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="assets/scope-streak.svg" width="32%" alt="Current streak: 0 days. Longest: 1 day"></a><a href="https://github.com/MnPhilip/ECHOLALIA/pull/19"><img src="assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in MnPhilip/ECHOLALIA, Nov 29, 2026"></a></p>
+<!-- circles:end -->
 
 ## `$ plot contributions`
 
-<img src="assets/contributions.svg" width="100%" alt="Line graph of my weekly GitHub contributions over the last 12 months">
+Pick a view:
+
+<!-- graph:start -->
+<details name="graph" open>
+<summary><kbd>1</kbd> Wave, by week</summary>
+<img src="assets/graph-wave.svg" width="100%" alt="17 contributions in the last 12 months, weekly line graph">
+</details>
+<details name="graph">
+<summary><kbd>2</kbd> Bars, by month</summary>
+<img src="assets/graph-bars.svg" width="100%" alt="17 contributions in the last 12 months, monthly bar graph">
+</details>
+<details name="graph">
+<summary><kbd>3</kbd> Radar, by month</summary>
+<img src="assets/graph-radar.svg" width="100%" alt="17 contributions in the last 12 months, round monthly graph">
+</details>
+<!-- graph:end -->
 
 ## `$ ./draw --with-me`
 
@@ -29,11 +53,14 @@ Nobody has touched the screen yet. Go first.
 ## `$ cat more.txt`
 
 <details>
-<summary><b>More projects</b></summary>
+<summary><b>My projects</b></summary>
 <br>
 
 | Project | What it does |
 |---|---|
+| [Bobbi-Bomba](https://github.com/cescano/Bobbi-Bomba) | A Discord bot that sends SHPE students STEM jobs, scholarships and events |
+| [Beeline](https://github.com/cescano/Beeline) | Sends the nearest bus straight to a waiting rider (in progress) |
+| [FinEcho](https://github.com/cescano/FinEcho) | A stock sentiment dashboard (in progress) |
 | [Pivot](https://github.com/cescano/Pivot) | Live transcription beside a handwriting canvas, for people who learn visually |
 | [Wave](https://github.com/cescano/Wave) | A community map for finding menstrual products nearby (in progress) |
 | [Predicting-Period-Poverty](https://github.com/cescano/Predicting-Period-Poverty) | A model that flags regions at high risk of period poverty, using public data |

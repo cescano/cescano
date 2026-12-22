@@ -1,20 +1,67 @@
 {
   "user": "cescano",
   "name": "Catalina Escano",
+  "timezone": "America/Los_Angeles",
+  "streak_unit": "day",
   "neofetch": [
-    ["user", "Catalina Escano"],
-    ["study", "Computer Science + Statistics"],
-    ["goal", "Data science"],
-    ["stack", "Python, R, Java, C, C++"],
-    ["home", "Sacramento, CA"],
-    ["open to", "Internships, research"]
+    [
+      "user",
+      "Catalina Escano"
+    ],
+    [
+      "study",
+      "Computer Science + Statistics"
+    ],
+    [
+      "goal",
+      "Data science"
+    ],
+    [
+      "stack",
+      "Python, R, Java, C, C++"
+    ],
+    [
+      "home",
+      "Sacramento, CA"
+    ],
+    [
+      "open to",
+      "Internships, research"
+    ]
   ],
-  "highlights": [
-    { "name": "Bobbi-Bomba", "repo": "Bobbi-Bomba", "icon": "chat", "color": "#34d399",
-      "line1": "Discord bot: jobs", "line2": "for SHPE students", "status": "Python" },
-    { "name": "Beeline", "repo": "Beeline", "icon": "bus", "color": "#38bdf8",
-      "line1": "Sends the nearest", "line2": "bus to the rider", "status": "In progress" },
-    { "name": "FinEcho", "repo": "FinEcho", "icon": "chart", "color": "#fbbf24",
-      "line1": "Stock sentiment", "line2": "dashboard", "status": "In progress" }
+  "about": [
+    "Hi, I'm Catalina. I study Computer Science and Statistics in Sacramento, CA, and I'm working toward data science.",
+    "With a foundation in Communications, I love bridging the gap between technical knowledge and human understanding."
+  ],
+  "open_to": [
+    "internships",
+    "research",
+    "collaborations"
+  ],
+  "links": [
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/catalinamescano/"
+    },
+    {
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@SacCatalyst"
+    }
+  ],
+  "stack": [
+    "Python",
+    "R",
+    "Java",
+    "C",
+    "C++",
+    "Pandas",
+    "scikit-learn",
+    "TensorFlow",
+    "MongoDB",
+    "Express",
+    "React",
+    "Node.js",
+    "Git",
+    "VS Code"
   ]
 }

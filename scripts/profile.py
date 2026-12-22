@@ -1,21 +1,34 @@
 #!/usr/bin/env python3
 """Draws the profile. Standard library only.
 
-  profile.py fetch            read the last year of contributions from GitHub
+  profile.py fetch            read contributions from GitHub into data/activity.json
   profile.py render           redraw every SVG and the generated README blocks
   profile.py play TITLE USER  flip one pixel, e.g. "pixel|B|3"
 """
-import base64, json, math, os, re, sys, urllib.request
-from datetime import date
+import base64, json, math, os, re, sys, textwrap, urllib.request
+from datetime import date, datetime, timedelta
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "profile.json").read_text())
-CONTRIB, PIXELS = ROOT / "data/contributions.json", ROOT / "data/pixels.json"
+ACTIVITY, PIXELS = ROOT / "data/activity.json", ROOT / "data/pixels.json"
 MONO = "font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace\""
-GREEN, TEXT, DIM, SCREEN, LINE = "#34d399", "#e6f4ee", "#8aa39b", "#081210", "#1d3a32"
+GREEN, BLUE, AMBER, PINK = "#34d399", "#38bdf8", "#fbbf24", "#f472b6"
+TEXT, DIM, SCREEN, LINE = "#e6f4ee", "#8aa39b", "#081210", "#1d3a32"
+CASE = ('<linearGradient id="case" x2="0" y2="1"><stop stop-color="#4a5058"/>'
+        '<stop offset="1" stop-color="#272b31"/></linearGradient>')
+GLOW = ('<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" result="b"/>'
+        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
+SCAN = ('<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">'
+        '<rect width="4" height="1.6" fill="#000" opacity=".34"/></pattern>')
+VIGNETTE = ('<radialGradient id="vig" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/>'
+            '<stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>')
+DEFS = CASE + GLOW + SCAN + VIGNETTE
+ROLL = "@keyframes roll{from{transform:translateY(-90px)}to{transform:translateY(560px)}}.roll{animation:roll 7s linear infinite}"
+SPIN = "@keyframes spin{to{transform:rotate(360deg)}}.sweep{animation:spin 6s linear infinite}"
 STILL = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
 
 
@@ -25,89 +38,228 @@ def svg(name, w, h, title, body, css=""):
         f"<title>{escape(title)}</title><style>{css}{STILL}</style>{body}</svg>\n")
 
 
-# ---------- pictures ----------
+# ---------- the numbers ----------
 
-GLOW = ('<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" result="b"/>'
-        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
-SCAN = '<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".34"/></pattern>'
-VIGNETTE = ('<radialGradient id="vig" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/>'
-            '<stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>')
-ROLL = "@keyframes roll{from{transform:translateY(-90px)}to{transform:translateY(560px)}}.roll{animation:roll 7s linear infinite}"
+def plural(n, word):
+    return f"{n:,} {word}" + ("" if n == 1 else "s")
 
 
-def monitor():
-    avatar = base64.b64encode((ROOT / "assets/avatar.png").read_bytes()).decode()
-    hits = CFG["highlights"]
-    n, each = len(hits), 4
-    css = (ROLL + "@keyframes blink{50%{opacity:0}}"
-           "@keyframes flicker{0%,100%{opacity:1}48%{opacity:.95}50%{opacity:.88}52%{opacity:.97}}"
-           ".on{animation:flicker 5s linear infinite}"
-           ".cur{animation:blink 1.1s steps(1) infinite}"
-           f"@keyframes show{{0%,{100/n-.1:.1f}%{{opacity:1}}{100/n:.1f}%,100%{{opacity:0}}}}"
-           f".t{{opacity:0;animation:show {n*each}s linear infinite}}.t0{{opacity:1}}")
-    rows = "".join(
-        f'<text x="330" y="{142 + i * 33}" font-size="19">'
-        f'<tspan fill="{GREEN}" font-weight="700">{escape(k)}</tspan><tspan x="430" fill="{TEXT}">{escape(v)}</tspan></text>'
-        for i, (k, v) in enumerate(CFG["neofetch"]))
-    swatches = "".join(f'<rect x="{330 + i * 38}" y="326" width="30" height="16" fill="{c}"/>'
-                       for i, c in enumerate(["#f87171", "#34d399", "#fbbf24", "#60a5fa", "#f472b6", "#38bdf8", "#e6f4ee"]))
-    cmds = "".join(
-        f'<g class="t t{i}" style="animation-delay:{i * each}s"><text x="104" y="392" font-size="19" fill="{TEXT}">open {escape(h["name"])}</text>'
-        f'<rect class="cur" x="{104 + (len(h["name"]) + 5) * 11.6 + 4:.0f}" y="376" width="11" height="20" fill="{GREEN}"/></g>'
-        for i, h in enumerate(hits))
+def streaks(days, today, unit):
+    """(current, longest) run of active days or weeks. Today may still be empty."""
+    size = 7 if unit == "week" else 1
+    # date.toordinal() % 7 == 0 is a Sunday, so weeks run Sunday to Saturday as on GitHub
+    active = {date.fromisoformat(d).toordinal() // size for d, n in days.items() if n}
+    longest = run = 0
+    for k in sorted(active):
+        run = run + 1 if k - 1 in active else 1
+        longest = max(longest, run)
+    now = today.toordinal() // size
+    k = now if now in active else now - 1
+    current = 0
+    while k in active:
+        current, k = current + 1, k - 1
+    return current, longest
+
+
+def weekly(days, today):
+    end = today - timedelta((today.weekday() + 1) % 7)
+    out = []
+    for i in range(51, -1, -1):
+        start = end - timedelta(7 * i)
+        out.append((start, sum(days.get(str(start + timedelta(d)), 0) for d in range(7))))
+    return out
+
+
+def monthly(days, today):
+    out = []
+    for i in range(11, -1, -1):
+        y, m = divmod(today.year * 12 + today.month - 1 - i, 12)
+        first = date(y, m + 1, 1)
+        out.append((first, sum(n for d, n in days.items() if d.startswith(f"{first:%Y-%m}"))))
+    return out
+
+
+# ---------- the cat ----------
+
+FACE = ["..#........#..", ".###......###.", ".#p##....##p#.", ".############.", "##############",
+        "###kk####kk###", "###kk####kk###", "#p####pp####p#", "###k##kk##k###", ".###kk##kk###.", "..##########.."]
+FUR = {"#": "#f5a65b", "p": "#f9a8c0", "k": "#2a1a14"}
+CAT_CSS = ("@keyframes wink{0%,92%,100%{opacity:0}94%,98%{opacity:1}}.lid{opacity:0;animation:wink 4s steps(1) infinite}"
+           "@keyframes float{from{transform:translateY(6px);opacity:0}30%{opacity:1}to{transform:translateY(-34px);opacity:0}}"
+           ".heart{animation:float 3s ease-out infinite}")
+HEART = [".#.#.", "#####", "#####", ".###.", "..#.."]
+
+
+def bitmap(rows, s, colors):
+    return "".join(f'<rect x="{x*s}" y="{y*s}" width="{s+.4}" height="{s+.4}" fill="{colors[c]}"/>'
+                   for y, r in enumerate(rows) for x, c in enumerate(r) if c != ".")
+
+
+def cat(x, y, s, body=""):
+    lids = "".join(f'<rect x="{k*s}" y="{5*s}" width="{2*s+.4}" height="{s+.4}" fill="{FUR["#"]}"/>' for k in (3, 9))
+    glints = "".join(f'<circle cx="{k*s}" cy="{5.6*s}" r="{s*.38}" fill="#fff"/>' for k in (4.4, 10.4))
+    return f'<g transform="translate({x} {y})"><g shape-rendering="crispEdges">{bitmap(FACE, s, FUR)}</g>{glints}<g class="lid" shape-rendering="crispEdges">{lids}</g>{body}</g>'
+
+
+def hearts(x, y, s=4):
+    return "".join(f'<g transform="translate({x+dx} {y+dy})"><g class="heart" style="animation-delay:{t}s">'
+                   f'{bitmap(HEART, s, {"#": PINK})}</g></g>' for dx, dy, t in ((0, 0, 0), (46, 14, 1), (92, -4, 2)))
+
+
+# ---------- monitor channels ----------
+
+def monitor(name, title, channel, screen, css=""):
     tube = "M76 40Q420 22 764 40Q790 42 792 68Q802 230 792 392Q790 418 764 420Q420 438 76 420Q50 418 48 392Q38 230 48 68Q50 42 76 40Z"
-    svg("monitor.svg", 840, 540, f'{CFG["name"]}: a CRT monitor running a terminal, listing ' + ", ".join(v for _, v in CFG["neofetch"]), f'''
-<defs>{GLOW}{SCAN}{VIGNETTE}<linearGradient id="case" x2="0" y2="1"><stop stop-color="#4a5058"/><stop offset="1" stop-color="#272b31"/></linearGradient>
-<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
-<clipPath id="tube"><path d="{tube}"/></clipPath></defs>
+    paws = "".join(f'<rect x="{x}" y="-10" width="26" height="22" rx="8" fill="{FUR["#"]}"/>'
+                   f'<path d="M{x+9} 2v7M{x+17} 2v7" stroke="{FUR["k"]}" stroke-width="2" opacity=".5"/>' for x in (616, 690))
+    svg(name, 840, 600, title, f'''
+<defs>{DEFS}<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
+<clipPath id="tube"><path d="{tube}"/></clipPath></defs><g transform="translate(0 60)">
+{cat(618, -58, 7)}
 <path d="M300 490h240l26 44H274z" fill="#1f2328"/><rect x="230" y="528" width="380" height="12" rx="6" fill="#30353c"/>
-<rect x="8" y="4" width="824" height="492" rx="34" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
+<rect x="8" y="4" width="824" height="492" rx="34" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>{paws}
 <path d="{tube}" fill="#0c0e11" stroke="#0c0e11" stroke-width="20" stroke-linejoin="round"/>
 <g clip-path="url(#tube)"><path d="{tube}" fill="url(#ph)"/>
-<g class="on" {MONO}><g filter="url(#glow)">
-<text x="80" y="90" font-size="19" fill="{GREEN}">$ neofetch --github</text>
-<text x="330" y="90" font-size="19" font-weight="700" fill="#38bdf8">{CFG["user"]}@github</text>
-<path d="M330 104H760" stroke="{LINE}" stroke-width="2"/>
-<rect x="80" y="122" width="214" height="214" fill="none" stroke="{GREEN}" stroke-width="2"/>{rows}{swatches}
-<text x="80" y="392" font-size="19" fill="{GREEN}">$</text>{cmds}</g>
-<image href="data:image/png;base64,{avatar}" x="87" y="129" width="200" height="200" style="image-rendering:pixelated"/></g>
-<rect class="roll" width="840" height="80" y="0" fill="#8fffd8" opacity=".05"/>
+<g class="on" {MONO} font-size="19" fill="{TEXT}">{screen}
+<text x="762" y="396" text-anchor="end" font-size="16" fill="{GREEN}">CH {channel}</text></g>
+<rect class="roll" width="840" height="80" fill="#8fffd8" opacity=".05"/>
 <rect width="840" height="450" fill="url(#scan)"/><rect x="38" y="22" width="764" height="416" fill="url(#vig)"/>
 <path d="M90 52Q420 36 750 52Q600 70 420 74Q200 78 70 130Q66 66 90 52Z" fill="#fff" opacity=".045"/></g>
-<circle cx="776" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/><rect x="690" y="457" width="60" height="18" rx="9" fill="#1b1e23"/><circle cx="700" cy="466" r="7" fill="#5d646e"/>
-<text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text>''', css)
+<circle cx="776" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/><rect x="690" y="457" width="60" height="18" rx="9" fill="#1b1e23"/>
+<circle cx="{700 + 20 * (channel - 1)}" cy="466" r="7" fill="#8b939e"/>
+<text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text></g>''',
+        ROLL + CAT_CSS + css + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}"
+        "@keyframes flicker{0%,100%{opacity:1}48%{opacity:.95}50%{opacity:.88}52%{opacity:.97}}.on{animation:flicker 5s linear infinite}")
 
 
-ICONS = {
-    "chat": '<path d="M-20-16h40a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H-4l-11 10v-10h-5a5 5 0 0 1-5-5v-18a5 5 0 0 1 5-5z"/><path d="M-11-2h.1M0-2h.1M11-2h.1" stroke-width="6"/>',
-    "bus": '<rect x="-22" y="-20" width="44" height="34" rx="6"/><path d="M-22 0h44M0-20v20"/><circle cx="-12" cy="16" r="5" fill="#081210"/><circle cx="12" cy="16" r="5" fill="#081210"/>',
-    "chart": '<path d="M-23-20v40h46"/><path d="M-14 9l10-13 9 7 15-20"/>',
-    "code": '<path d="M-10-14l-14 14 14 14M10-14l14 14-14 14"/>',
-    "star": '<path d="M0-22l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z"/>',
-}
+def prompt(cmd):
+    return f'<text x="80" y="90" fill="{GREEN}">$ {escape(cmd)}</text>'
 
 
-def scopes():
-    css = "@keyframes spin{to{transform:rotate(360deg)}}.sweep{animation:spin 6s linear infinite}@keyframes hum{50%{opacity:.8}}.hum{animation:hum 3s ease-in-out infinite}"
-    for i, h in enumerate(CFG["highlights"], 1):
-        c = h["color"]
-        grid = "".join(f'<path d="M{v}-112V112M-112 {v}H112"/>' for v in range(-84, 85, 28))
-        svg(f"scope-{i}.svg", 280, 400, f'{h["name"]}: {h["line1"]} {h["line2"]}. {h["status"]}', f'''
-<defs>{GLOW}{SCAN}{VIGNETTE}<linearGradient id="case" x2="0" y2="1"><stop stop-color="#4a5058"/><stop offset="1" stop-color="#272b31"/></linearGradient>
-<linearGradient id="fade" x1="1" x2="0"><stop stop-color="{c}" stop-opacity=".5"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></linearGradient>
+def about_text():
+    return " ".join(CFG["about"])
+
+
+def hello_text():
+    return (f'Open to {", ".join(CFG["open_to"][:-1])} and {CFG["open_to"][-1]}. '
+            f'Find me on {" or ".join(l["label"] for l in CFG["links"])}.')
+
+
+def channels():
+    avatar = base64.b64encode((ROOT / "assets/avatar.png").read_bytes()).decode()
+    rows = "".join(
+        f'<text x="330" y="{142 + i * 33}"><tspan fill="{GREEN}" font-weight="700">{escape(k)}</tspan>'
+        f'<tspan x="430">{escape(v)}</tspan></text>' for i, (k, v) in enumerate(CFG["neofetch"]))
+    swatches = "".join(f'<rect x="{330 + i * 38}" y="326" width="30" height="16" fill="{c}"/>'
+                       for i, c in enumerate(["#f87171", GREEN, AMBER, "#60a5fa", PINK, BLUE, TEXT]))
+    monitor("ch-1.svg", f'{CFG["name"]}. ' + ". ".join(f"{k}: {v}" for k, v in CFG["neofetch"]), 1, f'''
+<g filter="url(#glow)">{prompt("neofetch --github")}<text x="330" y="90" font-weight="700" fill="{BLUE}">{CFG["user"]}@github</text>
+<path d="M330 104H760" stroke="{LINE}" stroke-width="2"/><rect x="80" y="122" width="214" height="214" fill="none" stroke="{GREEN}" stroke-width="2"/>
+{rows}{swatches}<text x="80" y="392"><tspan fill="{GREEN}">$</tspan> flip the channel</text><rect class="cur" x="296" y="376" width="11" height="20" fill="{GREEN}"/></g>
+<image href="data:image/png;base64,{avatar}" x="87" y="129" width="200" height="200" style="image-rendering:pixelated"/>''')
+
+    y, text = 134, ""
+    for para in CFG["about"]:
+        for ln in textwrap.wrap(para, 38):
+            text += f'<text x="80" y="{y}">{escape(ln)}</text>'
+            y += 28
+        y += 14
+    monitor("ch-2.svg", about_text(), 2, f'<g filter="url(#glow)">{prompt("cat about-me.txt")}{text}</g>{cat(560, 178, 13)}{hearts(590, 140)}')
+
+    asks = "".join(f'<g transform="translate(84 {150 + i * 44})">{bitmap(HEART, 4, {"#": PINK})}</g>'
+                   f'<text x="118" y="{168 + i * 44}" font-size="24" font-weight="700">{escape(t)}</text>'
+                   for i, t in enumerate(CFG["open_to"]))
+    paw = (f'<g class="wave"><rect x="172" y="70" width="34" height="66" rx="15" fill="{FUR["#"]}"/>'
+           f'<circle cx="189" cy="86" r="7" fill="{FUR["p"]}"/></g>')
+    monitor("ch-3.svg", hello_text(), 3, f'''<g filter="url(#glow)">{prompt("say hi")}
+<text x="80" y="130" fill="{BLUE}">Open to</text>{asks}
+<text x="80" y="310">Find me on {escape(" or ".join(l["label"] for l in CFG["links"]))}</text>
+<text x="80" y="338" fill="{DIM}">(buttons are under the monitor)</text></g>{cat(540, 170, 13, paw)}{hearts(570, 134)}''',
+            "@keyframes wave{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(16deg)}80%{transform:rotate(-8deg)}}"
+            ".wave{transform-origin:189px 136px;animation:wave 2.6s ease-in-out infinite}")
+    for l in CFG["links"]:
+        svg(f'key-{l["label"].lower()}.svg', 200, 56, l["label"],
+            f'<rect x="2" y="6" width="196" height="48" rx="10" fill="#1b1e23"/><rect x="2" y="2" width="196" height="46" rx="10" fill="#30353c" stroke="#5d646e" stroke-width="2"/>'
+            f'<text x="100" y="32" text-anchor="middle" {MONO} font-size="20" font-weight="700" fill="{TEXT}">{escape(l["label"])}</text>')
+
+
+# ---------- three round screens ----------
+
+def scope(name, color, screen, head, lines, foot, css=""):
+    grid = "".join(f'<path d="M{v}-112V112M-112 {v}H112"/>' for v in range(-84, 85, 28))
+    rows = "".join(f'<text x="140" y="{338 + i * 21}">{escape(t)}</text>' for i, t in enumerate(lines))
+    svg(name, 280, 400, f'{head}: {" ".join(lines)}. {foot}', f'''
+<defs>{DEFS}<linearGradient id="fade" x1="1" x2="0"><stop stop-color="{color}" stop-opacity=".45"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></linearGradient>
 <clipPath id="c"><circle r="110"/></clipPath></defs>
 <g transform="translate(140 136)"><circle r="131" fill="url(#case)" stroke="#5d646e" stroke-width="2"/><circle r="117" fill="#0c0e11"/>
-<g clip-path="url(#c)"><circle r="110" fill="{SCREEN}"/><g stroke="{c}" stroke-width="1" opacity=".2">{grid}</g>
-<g fill="none" stroke="{c}" opacity=".4"><circle r="56"/><circle r="100"/></g>
-<g class="sweep"><path d="M0 0L-78-78A110 110 0 0 1 0-110Z" fill="url(#fade)"/><path d="M0 0V-110" stroke="{c}" stroke-width="2"/></g>
-<circle r="44" fill="{SCREEN}" opacity=".85"/>
-<g class="hum" filter="url(#glow)" fill="none" stroke="{c}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="scale(1.25)">{ICONS.get(h["icon"], ICONS["code"])}</g>
+<g clip-path="url(#c)"><circle r="110" fill="{SCREEN}"/><g stroke="{color}" opacity=".16">{grid}</g>
+<circle r="100" fill="none" stroke="{color}" opacity=".4"/>{screen}
 <rect x="-110" y="-110" width="220" height="220" fill="url(#scan)"/><circle r="110" fill="url(#vig)"/></g></g>
-<rect x="6" y="284" width="268" height="112" rx="8" fill="{SCREEN}" stroke="{c}" stroke-width="2"/>
-<g {MONO} text-anchor="middle" font-size="18" fill="{TEXT}"><text x="140" y="313" font-size="23" font-weight="700">{escape(h["name"])}</text>
-<text x="140" y="338">{escape(h["line1"])}</text><text x="140" y="359">{escape(h["line2"])}</text>
-<text x="140" y="383" font-size="16" fill="{DIM}">[{escape(h["status"])}]</text></g>''', css)
+<rect x="6" y="284" width="268" height="112" rx="8" fill="{SCREEN}" stroke="{color}" stroke-width="2"/>
+<g {MONO} text-anchor="middle" font-size="18" fill="{TEXT}"><text x="140" y="313" font-size="23" font-weight="700">{escape(head)}</text>{rows}
+<text x="140" y="383" font-size="16" fill="{DIM}">[{escape(foot)}]</text></g>''', css)
 
+
+def fit(text, width, biggest):
+    return min(biggest, width / (0.61 * len(text)))
+
+
+def sweep(color):
+    return (f'<g class="sweep"><path d="M0 0L-78-78A110 110 0 0 1 0-110Z" fill="url(#fade)"/>'
+            f'<path d="M0 0V-110" stroke="{color}" stroke-width="2"/></g>')
+
+
+def stack_scope():
+    items, each = CFG["stack"], 1.8
+    p = 100 / len(items)
+    at = lambda f: f"{p * f:.3f}%"
+    hide = f"{p + .01:.3f}%,100%{{opacity:0}}"
+    css = (f"@keyframes main{{0%{{opacity:1;transform:translateX(-14px) skewX(28deg)}}{at(.05)}{{opacity:1;transform:translateX(11px) skewX(-20deg)}}"
+           f"{at(.1)}{{opacity:1;transform:translateX(-5px) scaleY(1.25)}}{at(.15)},{at(.86)}{{opacity:1;transform:none}}"
+           f"{at(.9)}{{opacity:1;transform:translateX(9px) skewX(-24deg)}}{at(.95)}{{opacity:1;transform:translateX(-12px) scaleY(.6)}}{hide}}}"
+           + "".join(f"@keyframes {n}{{0%{{opacity:.9;transform:translate({a}px,-5px)}}{at(.08)}{{opacity:.9;transform:translate({b}px,4px)}}"
+                     f"{at(.17)}{{opacity:0}}{at(.86)}{{opacity:.9;transform:translate({b}px,3px)}}{at(.94)}{{opacity:.9;transform:translate({a}px,-4px)}}{hide}}}"
+                     for n, a, b in (("red", -13, 9), ("cyan", 13, -9)))
+           + f"@keyframes tear{{0%{{opacity:.8;transform:translateY(-34px)}}5%{{opacity:.8;transform:translateY(20px)}}10%{{opacity:.6;transform:translateY(-8px)}}"
+             f"15%,86%{{opacity:0}}90%{{opacity:.7;transform:translateY(30px)}}95%{{opacity:.8;transform:translateY(-18px)}}}}"
+           + "".join(f".{c}{{opacity:0;animation:{c} {each * len(items):.1f}s steps(1) infinite}}" for c in ("main", "red", "cyan"))
+           + f".first{{opacity:1}}.tear{{opacity:0;animation:tear {each}s steps(1) infinite}}")
+    words = ""
+    for i, t in enumerate(items):
+        size = fit(t, 186, 52)
+        for cls, color in (("red", "#ff4d6d"), ("cyan", "#22e1ff"), ("main", TEXT)):
+            first = " first" if cls == "main" and i == 0 else ""
+            words += (f'<text class="{cls}{first}" style="animation-delay:{i * each:.1f}s" y="{size * .34:.0f}" '
+                      f'font-size="{size:.0f}" fill="{color}">{escape(t)}</text>')
+    screen = (f'<g {MONO} font-weight="700" text-anchor="middle" filter="url(#glow)">{words}</g>'
+              f'<g class="tear"><rect x="-110" width="220" height="7" fill="{GREEN}"/><rect x="-70" y="15" width="150" height="4" fill="#ff4d6d"/></g>')
+    scope("scope-stack.svg", GREEN, screen, "Tech stack", ["What I", "build with"], plural(len(items), "tool"), css)
+
+
+def streak_scope(days, today):
+    unit = CFG["streak_unit"]
+    now, best = streaks(days, today, unit)
+    word = unit if now == 1 else unit + "s"
+    scope("scope-streak.svg", AMBER, f'''{sweep(AMBER)}<g {MONO} text-anchor="middle" fill="{TEXT}" filter="url(#glow)">
+<text y="8" font-size="{fit(str(now), 120, 84):.0f}" font-weight="700" fill="{AMBER}">{now}</text><text y="38" font-size="22" font-weight="700">{word}</text>
+<text y="66" font-size="15">longest: {plural(best, unit)}</text></g>''', "Current streak", [f"{unit.capitalize()}s in a row", "on GitHub"], f"as of {today:%b} {today.day}", SPIN)
+    return f"Current streak: {plural(now, unit)}. Longest: {plural(best, unit)}"
+
+
+def latest_scope(latest):
+    repo = latest["repo"].split("/")[-1]
+    when = datetime.fromisoformat(latest["at"].replace("Z", "+00:00")).astimezone(ZoneInfo(CFG["timezone"]))
+    lines = (textwrap.wrap(repo, 14) or [repo])[:3]
+    size = min(fit(t, 180, 34) for t in lines)
+    top = -(len(lines) - 1) * size * .6
+    name = "".join(f'<text y="{top + 44 + i * size * 1.2:.0f}" font-size="{size:.0f}">{escape(t)}</text>' for i, t in enumerate(lines))
+    icon = f'<g fill="none" stroke="{BLUE}" stroke-width="4" stroke-linecap="round" transform="translate(0 -38)"><circle r="13"/><path d="M-46 0H-13M13 0H46"/></g>'
+    scope("scope-latest.svg", BLUE, f'{sweep(BLUE)}<g filter="url(#glow)">{icon}<g {MONO} font-weight="700" text-anchor="middle" fill="{TEXT}">{name}</g></g>',
+          "Latest", textwrap.wrap(latest["what"], 18)[:2], f"{when:%b} {when.day}, {when.year}", SPIN)
+    return f'Latest contribution: {latest["what"]} in {latest["repo"]}, {when:%b} {when.day}, {when.year}'
+
+
+# ---------- three graphs ----------
 
 def smooth(pts):
     """Monotone cubic path: never dips below zero or invents a higher peak."""
@@ -121,53 +273,85 @@ def smooth(pts):
     return out
 
 
-def graph():
-    data = json.loads(CONTRIB.read_text())
-    weeks = data["weeks"]
-    counts = [w["count"] for w in weeks]
-    top = max(max(counts), 4)
-    L, R, T, B = 60, 800, 118, 268
-    pts = [(L + (R - L) * i / (len(weeks) - 1), B - (B - T) * c / top) for i, c in enumerate(counts)]
-    line = smooth(pts)
-    ticks, seen, last = "", None, -99
-    for (x, _), w in zip(pts, weeks):
-        day = date.fromisoformat(w["start"])
-        if day.month != seen:
-            if seen is not None and x - last > 50 and x < R - 10:
-                ticks += f'<text x="{x:.0f}" y="296" text-anchor="middle">{day:%b}</text>'
-                last = x
-            seen = day.month
-    grid = "".join(f'<path d="M{L} {B-(B-T)*v/top:.1f}H{R}" stroke="{LINE}"/>'
-                   f'<text x="{L-12}" y="{B-(B-T)*v/top+5:.1f}" text-anchor="end">{v}</text>'
-                   for v in sorted({0, top // 2, top}))
-    peak = ""
-    if max(counts):
-        i = max(range(len(counts)), key=lambda k: counts[k])
-        x, y = pts[i]
-        day = date.fromisoformat(weeks[i]["start"])
-        anchor = "end" if x > 600 else "start"
-        peak = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{TEXT}" stroke="{SCREEN}" stroke-width="2"/>'
-                f'<text x="{x + (-14 if anchor == "end" else 14):.0f}" y="{y-10:.0f}" text-anchor="{anchor}" {MONO} '
-                f'font-size="16" font-weight="700" fill="{TEXT}">Busiest week: {counts[i]}, {day:%b} {day.day}</text>')
-    note = "Weekly values are approximate in this preview" if data.get("estimated") else "One point per week, redrawn daily"
-    total = data["total"]
-    css = (ROLL + "@keyframes trace{from{stroke-dashoffset:1.05}to{stroke-dashoffset:0}}"
-           ".trace{stroke-dasharray:.05 1;animation:trace 5s linear infinite}")
-    svg("contributions.svg", 840, 350, f"{total} contributions in the last year, as a weekly line graph", f'''
-<defs>{GLOW}{SCAN}{VIGNETTE}<clipPath id="c"><rect x="10" y="10" width="820" height="330" rx="22"/></clipPath></defs>
+def panel(name, title, total, body, note, css=""):
+    svg(name, 840, 350, title, f'''
+<defs>{DEFS}<clipPath id="c"><rect x="10" y="10" width="820" height="330" rx="22"/></clipPath></defs>
 <rect x="1" y="1" width="838" height="348" rx="28" fill="#30353c" stroke="#5d646e" stroke-width="2"/>
 <g clip-path="url(#c)"><rect width="840" height="350" fill="{SCREEN}"/>
-<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{total:,} contributions <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
-<g {MONO} font-size="14" fill="{DIM}">{grid}{ticks}<text x="36" y="324">{note}</text></g>
-<path d="{line}L{R} {B}L{L} {B}Z" fill="{GREEN}" opacity=".14"/>
-<g filter="url(#glow)"><path d="{line}" fill="none" stroke="{GREEN}" stroke-width="3" stroke-linejoin="round"/><path class="trace" pathLength="1" stroke-dasharray=".05 1" stroke-dashoffset="1.05" d="{line}" fill="none" stroke="#eafff6" stroke-width="4"/></g>{peak}
+<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
+<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>
 <rect class="roll" width="840" height="70" fill="#8fffd8" opacity=".05"/>
-<rect width="840" height="350" fill="url(#scan)" opacity=".7"/><rect width="840" height="350" fill="url(#vig)" opacity=".6"/></g>''', css)
+<rect width="840" height="350" fill="url(#scan)" opacity=".7"/><rect width="840" height="350" fill="url(#vig)" opacity=".5"/></g>''', ROLL + css)
+
+
+def rules(top, L, R, T, B):
+    return "".join(f'<path d="M{L} {B-(B-T)*v/top:.1f}H{R}" stroke="{LINE}"/>'
+                   f'<text x="{L-12}" y="{B-(B-T)*v/top+5:.1f}" text-anchor="end">{v}</text>'
+                   for v in sorted({0, top // 2, top}))
+
+
+def graphs(data, days, today):
+    total, note = data["total"], data.get("note")
+    L, R, T, B = 60, 800, 118, 268
+
+    weeks = weekly(days, today)
+    top = max([n for _, n in weeks] + [4])
+    pts = [(L + (R - L) * i / 51, B - (B - T) * n / top) for i, (_, n) in enumerate(weeks)]
+    path, ticks, last = smooth(pts), "", -99
+    for (x, _), (d, _), (before, _) in zip(pts[1:], weeks[1:], weeks):
+        if d.month != before.month and x - last > 50 and x < R - 10:
+            ticks += f'<text x="{x:.0f}" y="296" text-anchor="middle">{d:%b}</text>'
+            last = x
+    peak = ""
+    i = max(range(52), key=lambda k: weeks[k][1])
+    if weeks[i][1]:
+        (x, y), (d, n) = pts[i], weeks[i]
+        side = -1 if x > 600 else 1
+        peak = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{TEXT}" stroke="{SCREEN}" stroke-width="2"/>'
+                f'<text x="{x + 14 * side:.0f}" y="{y-10:.0f}" text-anchor="{"end" if side < 0 else "start"}" '
+                f'font-size="16" font-weight="700" fill="{TEXT}">Busiest week: {n}, {d:%b} {d.day}</text>')
+    panel("graph-wave.svg", f"{total} contributions in 12 months, as a weekly line", total, f'''{rules(top, L, R, T, B)}{ticks}
+<path d="{path}L{R} {B}L{L} {B}Z" fill="{GREEN}" opacity=".14"/><g filter="url(#glow)" fill="none"><path d="{path}" stroke="{GREEN}" stroke-width="3"/>
+<path class="trace" pathLength="1" stroke-dasharray=".05 1" stroke-dashoffset="1.05" d="{path}" stroke="#eafff6" stroke-width="4"/></g>{peak}''',
+          note or "One point per week, redrawn daily",
+          "@keyframes trace{from{stroke-dashoffset:1.05}to{stroke-dashoffset:0}}.trace{animation:trace 5s linear infinite}")
+
+    months = monthly(days, today)
+    top = max([n for _, n in months] + [4])
+    bars, w = "", (R - L) / 12
+    for i, (d, n) in enumerate(months):
+        x, blocks = L + w * i + 9, 12
+        lit = math.ceil(blocks * n / top)
+        h = (B - T) / blocks
+        bars += "".join(f'<rect x="{x:.1f}" y="{B - h * (k + 1) + 2:.1f}" width="{w - 18:.1f}" height="{h - 3:.1f}" rx="1.5" fill="{BLUE if k < lit else LINE}" opacity="{1 if k < lit else .45}"/>' for k in range(blocks))
+        bars += f'<text x="{x + w / 2 - 9:.1f}" y="296" text-anchor="middle">{d:%b}</text>'
+        if n:
+            bars += f'<text x="{x + w / 2 - 9:.1f}" y="{B - h * lit - 6:.1f}" text-anchor="middle" font-size="17" font-weight="700" fill="{TEXT}">{n}</text>'
+    panel("graph-bars.svg", f"{total} contributions in 12 months, as monthly bars", total, bars, note or "One bar per month, redrawn daily")
+
+    cx, cy, r = 640, 178, 118
+    wedges = ""
+    for i, (d, n) in enumerate(months):
+        a0, a1, mid = (math.radians(30 * i - 90 + k) for k in (2, 28, 15))
+        q = 22 + (r - 22) * math.sqrt(n / top) if n else 22
+        wedges += (f'<path d="M{cx} {cy}L{cx + q*math.cos(a0):.1f} {cy + q*math.sin(a0):.1f}A{q:.1f} {q:.1f} 0 0 1 {cx + q*math.cos(a1):.1f} {cy + q*math.sin(a1):.1f}Z" '
+                   f'fill="{AMBER if n else LINE}" opacity="{.85 if n else 1}"/>'
+                   f'<text x="{cx + (r+22)*math.cos(mid):.0f}" y="{cy + (r+16)*math.sin(mid) + 5:.0f}" text-anchor="middle">{d:%b}</text>')
+    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{k}" fill="none" stroke="{AMBER}" opacity=".25"/>' for k in (22, 70, r))
+    best = max(months, key=lambda m: m[1])
+    start = weeks[0][0]
+    active = sum(1 for d, n in days.items() if n and date.fromisoformat(d) >= start)
+    facts = "".join(f'<text x="36" y="{y}" font-size="16">{k}</text><text x="36" y="{y+28}" font-size="24" font-weight="700" fill="{TEXT}">{v}</text>'
+                    for y, k, v in ((130, "Busiest month", f"{best[0]:%B}, {best[1]}" if best[1] else "None yet"), (208, "Days with activity", active)))
+    panel("graph-radar.svg", f"{total} contributions in 12 months, as a round monthly radar", total, f'''{facts}{rings}{wedges}
+<g transform="translate({cx} {cy})"><g class="sweep"><path d="M0 0V-{r}" stroke="{TEXT}" stroke-width="2" opacity=".8"/></g></g>''',
+          note or "One slice per month, redrawn daily", SPIN)
 
 
 def pixels():
     svg("px-off.svg", 60, 50, "off", f'<rect x="4" y="4" width="52" height="42" rx="4" fill="#10231e" stroke="{LINE}" stroke-width="2"/>')
-    svg("px-on.svg", 60, 50, "on", f'<rect class="g" x="4" y="4" width="52" height="42" rx="4" fill="{GREEN}"/><path d="M4 14h52M4 25h52M4 36h52" stroke="#000" stroke-width="2" opacity=".2"/>',
+    svg("px-on.svg", 60, 50, "on", f'<rect class="g" x="4" y="4" width="52" height="42" rx="4" fill="{GREEN}"/>'
+        '<path d="M4 14h52M4 25h52M4 36h52" stroke="#000" stroke-width="2" opacity=".2"/>',
         "@keyframes glow{50%{opacity:.8}}.g{animation:glow 2.6s ease-in-out infinite}")
 
 
@@ -180,12 +364,16 @@ def block(text, name, body):
     return pat.sub(lambda m: f"{m[1]}\n{body}\n{m[2]}", text)
 
 
-def readme():
+def switcher(group, options):
+    """Options sharing a name close each other, so opening one swaps the picture."""
+    return "\n".join(
+        f'<details name="{group}"{" open" if i == 0 else ""}>\n<summary><kbd>{key}</kbd> {escape(label)}</summary>\n'
+        f'<img src="assets/{src}" width="100%" alt="{escape(alt)}">\n</details>'
+        for i, (key, label, src, alt) in enumerate(options))
+
+
+def pixel_block():
     user = CFG["user"]
-    top = "".join(
-        f'<a href="https://github.com/{user}/{quote(h["repo"])}"><img src="assets/scope-{i}.svg" width="32%" '
-        f'alt="{escape(h["name"])}: {escape(h["line1"])} {escape(h["line2"])}"></a>'
-        for i, h in enumerate(CFG["highlights"], 1))
     grid = json.loads(PIXELS.read_text())
     body = quote("Press Create to flip this pixel. The README updates in about a minute.")
     lines = []
@@ -199,34 +387,96 @@ def readme():
     plays = grid["plays"][-5:][::-1]
     credits = ("Last at the keyboard: " + ", ".join(f"[{p['user']}](https://github.com/{p['user']}) ({p['cell']})" for p in plays)
                if plays else "Nobody has touched the screen yet. Go first.")
+    return f'<p align="center">{"<br>".join(lines)}</p>\n\n{credits}'
+
+
+def write_blocks(blocks):
     path = ROOT / "README.md"
     text = path.read_text()
-    text = block(text, "top3", f'<p align="center">{top}</p>')
-    text = block(text, "pixels", f'<p align="center">{"<br>".join(lines)}</p>\n\n{credits}')
+    for name, body in blocks.items():
+        text = block(text, name, body)
     path.write_text(text)
 
 
 def render():
-    monitor(); scopes(); graph(); pixels(); readme()
+    data = json.loads(ACTIVITY.read_text())
+    days, today, user = data["days"], date.fromisoformat(data["as_of"]), CFG["user"]
+    channels(); stack_scope(); graphs(data, days, today); pixels()
+    streak_alt, latest_alt = streak_scope(days, today), latest_scope(data["latest"])
+    circles = "".join(f'<a href="{escape(url)}"><img src="assets/scope-{n}.svg" width="32%" alt="{escape(alt)}"></a>' for n, url, alt in (
+        ("stack", f"https://github.com/{user}?tab=repositories", "Tech stack: " + ", ".join(CFG["stack"])),
+        ("streak", f"https://github.com/{user}", streak_alt),
+        ("latest", data["latest"]["url"], latest_alt)))
+    keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
+    total = plural(data["total"], "contribution") + " in the last 12 months"
+    write_blocks({
+        "screen": switcher("screen", [
+            ("CH 1", "whoami", "ch-1.svg", f'{CFG["name"]}. ' + ". ".join(f"{k}: {v}" for k, v in CFG["neofetch"])),
+            ("CH 2", "about me", "ch-2.svg", about_text()),
+            ("CH 3", "say hi", "ch-3.svg", hello_text())]) + f'\n\n<p align="center">{keys}</p>',
+        "circles": f'<p align="center">{circles}</p>',
+        "graph": switcher("graph", [
+            ("1", "Wave, by week", "graph-wave.svg", total + ", weekly line graph"),
+            ("2", "Bars, by month", "graph-bars.svg", total + ", monthly bar graph"),
+            ("3", "Radar, by month", "graph-radar.svg", total + ", round monthly graph")]),
+        "pixels": pixel_block()})
 
 
 # ---------- inputs ----------
 
-def fetch():
-    query = ("query($u:String!){user(login:$u){contributionsCollection{contributionCalendar{"
-             "totalContributions weeks{firstDay contributionDays{contributionCount}}}}}}")
+def ask(query, **variables):
     req = urllib.request.Request(
-        "https://api.github.com/graphql",
-        json.dumps({"query": query, "variables": {"u": CFG["user"]}}).encode(),
+        "https://api.github.com/graphql", json.dumps({"query": query, "variables": variables}).encode(),
         {"Authorization": f"bearer {os.environ['GITHUB_TOKEN']}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
         reply = json.load(r)
     if reply.get("errors"):
         sys.exit(f"GitHub API error: {reply['errors']}")
-    cal = reply["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-    weeks = [{"start": w["firstDay"], "count": sum(d["contributionCount"] for d in w["contributionDays"])}
-             for w in cal["weeks"]]
-    CONTRIB.write_text(json.dumps({"total": cal["totalContributions"], "weeks": weeks}, indent=1) + "\n")
+    return reply["data"]["user"]["contributionsCollection"]
+
+
+CALENDAR = "contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}"
+REPO = "repository{nameWithOwner url isPrivate}"
+
+
+def newest(c):
+    """The most recent public thing done, ignoring this profile repository's own issues."""
+    found = []
+    for group in c["commitContributionsByRepository"]:
+        for n in group["contributions"]["nodes"]:
+            found.append((n["occurredAt"], "Pushed " + plural(n["commitCount"], "commit"), group["repository"], group["repository"]["url"]))
+    for key, inner, what in (("pullRequestContributions", "pullRequest", "Opened a pull request"), ("issueContributions", "issue", "Opened an issue")):
+        for n in c[key]["nodes"]:
+            found.append((n["occurredAt"], what, n[inner]["repository"], n[inner]["url"]))
+    for n in c["repositoryContributions"]["nodes"]:
+        found.append((n["occurredAt"], "Created a repository", n["repository"], n["repository"]["url"]))
+    own = f'{CFG["user"]}/{CFG["user"]}'.lower()
+    found = [f for f in found if not f[2]["isPrivate"] and not (f[1] == "Opened an issue" and f[2]["nameWithOwner"].lower() == own)]
+    if not found:
+        return None
+    at, what, repo, url = max(found, key=lambda f: f[0])
+    return {"what": what, "repo": repo["nameWithOwner"], "url": url, "at": at}
+
+
+def fetch():
+    user = CFG["user"]
+    c = ask("query($u:String!){user(login:$u){contributionsCollection{contributionYears " + CALENDAR +
+            " commitContributionsByRepository(maxRepositories:50){" + REPO + " contributions(first:1){nodes{occurredAt commitCount}}}"
+            " pullRequestContributions(first:20){nodes{occurredAt pullRequest{url " + REPO + "}}}"
+            " issueContributions(first:50){nodes{occurredAt issue{url " + REPO + "}}}"
+            " repositoryContributions(first:20){nodes{occurredAt " + REPO + "}}}}}", u=user)
+    listed = lambda cal: [(d["date"], d["contributionCount"]) for w in cal["weeks"] for d in w["contributionDays"]]
+    recent = listed(c["contributionCalendar"])
+    days = {}
+    for year in c["contributionYears"]:
+        past = ask("query($u:String!,$a:DateTime!,$b:DateTime!){user(login:$u){contributionsCollection(from:$a,to:$b){" + CALENDAR + "}}}",
+                   u=user, a=f"{year}-01-01T00:00:00Z", b=f"{year}-12-31T23:59:59Z")
+        days.update((d, n) for d, n in listed(past["contributionCalendar"]) if n)
+    days.update((d, n) for d, n in recent if n)
+    old = json.loads(ACTIVITY.read_text())
+    ACTIVITY.write_text(json.dumps({
+        "as_of": max(d for d, _ in recent), "total": c["contributionCalendar"]["totalContributions"],
+        "days": dict(sorted(days.items())), "latest": newest(c) or old["latest"]}, indent=1) + "\n")
 
 
 def play(title, user):
@@ -240,7 +490,7 @@ def play(title, user):
     grid["rows"][r] = row[:c] + ("." if row[c] == "#" else "#") + row[c + 1:]
     grid["plays"] = (grid["plays"] + [{"user": user, "cell": m[1] + m[2]}])[-50:]
     PIXELS.write_text(json.dumps(grid, indent=1) + "\n")
-    readme()
+    write_blocks({"pixels": pixel_block()})
 
 
 if __name__ == "__main__":
