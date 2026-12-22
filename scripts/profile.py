@@ -94,19 +94,44 @@ GLITCH_CSS = (
     "@keyframes snow{0%{opacity:.8}15%{opacity:.6}30%{opacity:.45}45%{opacity:.3}60%{opacity:.15}80%,100%{opacity:0}}.snow{opacity:0;animation:snow .8s steps(1)}")
 
 
-def tuned(content, height, on):
-    """A screen's content. When on, it arrives with one burst of static and never glitches again."""
-    if not on:
-        return f"<g>{content}</g>", ""
+def cycle(states, height, period=7):
+    """Stacks the states in one picture. Each takes its turn, with a burst of static between."""
+    burst = 100 * 0.9 / period
+    css = ("@keyframes jump{0%{transform:translate(-16px,10px) skewX(6deg)}" +
+           "".join(f"{burst*k/5:.2f}%{{transform:{t}}}" for k, t in enumerate(
+               ("translate(12px,-14px)", "translate(-6px,4px) skewX(-4deg)", "translateY(38px)", "translateY(-9px)"), 1)) +
+           f"{burst:.2f}%,100%{{transform:none}}}}.jump{{animation:jump {period}s steps(1) infinite}}"
+           "@keyframes tear{0%{opacity:1;transform:translateX(var(--d))}" +
+           f"{burst*.25:.2f}%{{opacity:1;transform:translateX(calc(var(--d)*-.8))}}{burst*.5:.2f}%{{opacity:1;transform:translateX(calc(var(--d)*1.5))}}"
+           f"{burst*.72:.2f}%{{opacity:0}}{burst*.84:.2f}%{{opacity:1;transform:translateX(calc(var(--d)*-.4))}}{burst:.2f}%,100%{{opacity:0}}}}"
+           f".tear{{opacity:0;animation:tear {period}s steps(1) infinite}}"
+           "@keyframes snow{0%{opacity:.8}" +
+           "".join(f"{burst*k/5:.2f}%{{opacity:{v}}}" for k, v in enumerate((".6", ".45", ".3", ".15"), 1)) +
+           f"{burst:.2f}%,100%{{opacity:0}}}}.snow{{opacity:0;animation:snow {period}s steps(1) infinite}}")
+    n = len(states)
+    if n > 1:
+        share = 100 / n
+        css += (f"@keyframes show{{0%,{share - .01:.3f}%{{opacity:1}}{share:.3f}%,100%{{opacity:0}}}}"
+                f".c{{opacity:0;animation:show {n * period}s steps(1) infinite}}")
+    content = "".join(f'<g class="c" style="animation-delay:{i * period}s">{state}</g>' if n > 1 else state
+                      for i, state in enumerate(states))
     bands = ((.09, .1, 46), (.25, .07, -70), (.39, .13, 30), (.58, .06, -40), (.71, .12, 64), (.86, .08, -26))
     clips = "".join(f'<clipPath id="b{i}"><rect y="{y*height:.0f}" width="840" height="{h*height:.0f}"/></clipPath>' for i, (y, h, _) in enumerate(bands))
     tears = "".join(f'<g class="tear" style="--d:{d}px"><g clip-path="url(#b{i})"><rect width="840" height="{height}" fill="#07140f"/>'
                     f'<use href="#s" x="7" opacity=".7" filter="url(#red)"/><use href="#s" x="-7" opacity=".7" filter="url(#cyan)"/></g></g>'
                     for i, (_, _, d) in enumerate(bands))
-    return f'''<defs>{clips}<filter id="red"><feColorMatrix values="1 1 1 0 0 0 0 0 0 .1 0 0 0 0 .2 0 0 0 1 0"/></filter>
+    body = f'''<defs>{clips}<filter id="red"><feColorMatrix values="1 1 1 0 0 0 0 0 0 .1 0 0 0 0 .2 0 0 0 1 0"/></filter>
 <filter id="cyan"><feColorMatrix values="0 0 0 0 0 .6 .6 .6 0 0 1 1 1 0 0 0 0 0 1 0"/></filter>
 <filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".35 .9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .75 0 0 0 0 1 0 0 0 0 .9 3 3 0 0 -2.6"/></filter></defs>
-<g class="jump"><g id="s">{content}</g></g>{tears}<rect class="snow" width="840" height="{height}" filter="url(#noise)"/>''', GLITCH_CSS
+<g class="jump"><g id="s">{content}</g></g>{tears}<rect class="snow" width="840" height="{height}" filter="url(#noise)"/>'''
+    return body, css
+
+
+def ticker(labels, x, y, period=7):
+    """The little channel number under the screen, in step with the picture."""
+    return "".join(f'<g class="c" style="animation-delay:{i * period}s"><circle cx="{x}" cy="{y-5}" r="6" fill="{GREEN}" filter="url(#glow)"/>'
+                   f'<text x="{x+18}" y="{y}" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{escape(t)}</text></g>'
+                   for i, t in enumerate(labels))
 
 
 def sticky(x, y, what):
@@ -117,13 +142,13 @@ def sticky(x, y, what):
             f'<text x="72" y="75" textLength="132" lengthAdjust="spacingAndGlyphs">next {what}</text></g></g>')
 
 
-def monitor(number, title, screen):
+def monitor(screens):
     tube = "M76 40Q420 22 764 40Q790 42 792 68Q802 230 792 392Q790 418 764 420Q420 438 76 420Q50 418 48 392Q38 230 48 68Q50 42 76 40Z"
-    content = f'''<g {MONO} font-size="19" fill="{TEXT}">{screen}
-<text x="80" y="402" fill="{GREEN}">CH {number}/3</text><rect class="cur" x="164" y="386" width="11" height="20" fill="{GREEN}"/></g>'''
-    for suffix, on in (("", False), ("-glitch", True)):
-        body, css = tuned(content, 450, on)
-        svg(f"ch-{number}{suffix}.svg", 840, 544, title, f'''
+    states = [f'''<g {MONO} font-size="19" fill="{TEXT}">{screen}
+<text x="80" y="402" fill="{GREEN}">CH {i}/{len(screens)}</text><rect class="cur" x="164" y="386" width="11" height="20" fill="{GREEN}"/></g>'''
+              for i, (screen, _) in enumerate(screens, 1)]
+    body, css = cycle(states, 450)
+    svg("monitor.svg", 840, 544, " ".join(title for _, title in screens), f'''
 <defs>{DEFS}<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
 <clipPath id="tube"><path d="{tube}"/></clipPath></defs>
 <path d="M300 490h240l26 44H274z" fill="#1f2328"/><rect x="230" y="528" width="380" height="12" rx="6" fill="#30353c"/>
@@ -134,9 +159,10 @@ def monitor(number, title, screen):
 <rect width="840" height="450" fill="url(#scan)"/><rect x="38" y="22" width="764" height="416" fill="url(#vig)"/>
 <path d="M90 52Q420 36 750 52Q600 70 420 74Q200 78 70 130Q66 66 90 52Z" fill="#fff" opacity=".045"/></g>
 <text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text>
-<rect x="150" y="457" width="60" height="18" rx="9" fill="#1b1e23"/><circle cx="{160 + 20 * (number - 1)}" cy="466" r="7" fill="#8b939e"/>
-<circle cx="232" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/>{sticky(668, 390, "screen")}''',
-            ROLL + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}" + css)
+<rect x="690" y="457" width="60" height="18" rx="9" fill="#1b1e23"/>
+{"".join(f'<g class="c" style="animation-delay:{i * 7}s"><circle cx="{700 + 20 * i}" cy="466" r="7" fill="#8b939e"/></g>' for i in range(len(screens)))}
+<circle cx="776" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/>''',
+        ROLL + css + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}")
 
 
 def prompt(cmd):
@@ -157,15 +183,17 @@ def terminal_text():
 
 
 def channels():
+    made = []
+
     rows = "".join(
         f'<text x="330" y="{142 + i * 33}"><tspan fill="{GREEN}" font-weight="700">{escape(k)}</tspan>'
         f'<tspan x="430">{escape(v)}</tspan></text>' for i, (k, v) in enumerate(CFG["neofetch"]))
     swatches = "".join(f'<rect x="{330 + i * 38}" y="326" width="30" height="16" fill="{c}"/>'
                        for i, c in enumerate(["#f87171", GREEN, AMBER, "#60a5fa", PINK, BLUE, TEXT]))
     face = picture("avatar.png", 87, 129, 200, 200).replace("<image ", '<image style="image-rendering:pixelated" ')
-    monitor(1, terminal_text(), f'''
+    made.append((f'''
 <g filter="url(#glow)">{prompt("neofetch --github")}<text x="330" y="90" font-weight="700" fill="{BLUE}">{CFG["user"]}@github</text>
-<path d="M330 104H760" stroke="{LINE}" stroke-width="2"/>{rows}{swatches}</g>{face}''')
+<path d="M330 104H760" stroke="{LINE}" stroke-width="2"/>{rows}{swatches}</g>{face}''', terminal_text()))
 
     y, text = 124, ""
     for para in CFG["about"]:
@@ -173,21 +201,21 @@ def channels():
             text += f'<text x="80" y="{y}">{escape(ln)}</text>'
             y += 25
         y += 12
-    monitor(2, about_text(),
-            f'<g filter="url(#glow)" font-size="17">{prompt("cat about-me.txt")}{text}</g>{picture("statistics.png", 446, 82, 310, 291)}')
+    made.append((f'<g filter="url(#glow)" font-size="17">{prompt("cat about-me.txt")}{text}</g>{picture("statistics.png", 446, 82, 310, 291)}', about_text()))
 
     asks = "".join(f'<text x="80" y="{172 + i * 40}" font-size="22" font-weight="700"><tspan fill="{GREEN}">[ OK ]</tspan> {escape(t)}</text>'
                    for i, t in enumerate(CFG["open_to"]))
     finds = "".join(f'<text x="80" y="{320 + i * 28}"><tspan fill="{BLUE}">[LINK]</tspan> {escape(l["label"])}</text>' for i, l in enumerate(CFG["links"]))
-    monitor(3, hello_text(), f'''<g filter="url(#glow)">{prompt("systemctl status")}
-<text x="80" y="134" fill="{DIM}">Open to:</text>{asks}<text x="80" y="292" fill="{DIM}">Find me on:</text>{finds}</g>{picture("coding.png", 416, 96, 340, 274)}''')
+    made.append((f'''<g filter="url(#glow)">{prompt("systemctl status")}
+<text x="80" y="134" fill="{DIM}">Open to:</text>{asks}<text x="80" y="292" fill="{DIM}">Find me on:</text>{finds}</g>{picture("coding.png", 416, 96, 340, 274)}''', hello_text()))
+    monitor(made)
     for l in CFG["links"]:
         svg(f'key-{l["label"].lower()}.svg', 200, 56, l["label"], key(l["label"], 200))
 
 
 def key(label, width):
     return (f'<rect x="2" y="6" width="{width-4}" height="48" rx="10" fill="#1b1e23"/><rect x="2" y="2" width="{width-4}" height="46" rx="10" fill="#30353c" stroke="#5d646e" stroke-width="2"/>'
-            f'<text x="{width/2:.0f}" y="32" text-anchor="middle" {MONO} font-size="20" font-weight="700" fill="{TEXT}">{escape(label)}</text>')
+            f'<text x="{width/2:.0f}" y="32" text-anchor="middle" {MONO} font-size="{fit(label, width - 28, 20):.1f}" font-weight="700" fill="{TEXT}">{escape(label)}</text>')
 
 
 # ---------- three round screens ----------
@@ -280,23 +308,24 @@ def smooth(pts):
     return out
 
 
-def case(name, title, content, height, label, what=None, css=""):
-    """A flat CRT. With something to click for, it gets a sticky note and a second copy that glitches on arrival."""
-    for suffix, on in (("", False), ("-glitch", True))[:2 if what else 1]:
-        body, extra = tuned(content, height, on)
-        svg(f"{name}{suffix}.svg", 840, height + (78 if what else 50), title, f'''
+def case(name, title, states, height, labels, css=""):
+    body, extra = cycle(states, height) if isinstance(states, list) else cycle([states], height)
+    labels = labels if isinstance(labels, list) else [labels]
+    svg(f"{name}.svg", 840, height + 50, title, f'''
 <defs>{DEFS}<clipPath id="c"><rect x="12" y="12" width="816" height="{height - 22}" rx="22"/></clipPath></defs>
 <rect x="1" y="1" width="838" height="{height + 48}" rx="28" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
 <g clip-path="url(#c)"><rect width="840" height="{height}" fill="{SCREEN}"/>{body}
 <rect class="roll" width="840" height="70" fill="#8fffd8" opacity=".05"/>
 <rect width="840" height="{height}" fill="url(#scan)" opacity=".7"/><rect width="840" height="{height}" fill="url(#vig)" opacity=".5"/></g>
-<circle cx="46" cy="{height + 21}" r="6" fill="{GREEN}" filter="url(#glow)"/>
-<text x="64" y="{height + 26}" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{label}</text>{sticky(672, height - 24, what) if what else ""}''', ROLL + css + extra)
+{ticker(labels, 46, height + 26)}''', ROLL + css + extra)
+
+
+GRAPHS = []
 
 
 def panel(number, title, total, body, note, css=""):
-    case(f"graph-{number}", title, f'''<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
-<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>''', 350, f"GRAPH {number}/3", "graph", css)
+    GRAPHS.append((number, title, f'''<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
+<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>''', css))
 
 
 def rules(top, L, R, T, B):
@@ -306,6 +335,7 @@ def rules(top, L, R, T, B):
 
 
 def graphs(data, days, today):
+    GRAPHS.clear()
     total, note = data["total"], data.get("note")
     L, R, T, B = 60, 800, 118, 268
 
@@ -362,6 +392,11 @@ def graphs(data, days, today):
 <g transform="translate({cx} {cy})"><g class="sweep"><path d="M0 0V-{r}" stroke="{TEXT}" stroke-width="2" opacity=".8"/></g></g>''',
           note or "One slice per month, redrawn daily", SPIN)
 
+    case("graph", f'{plural(data["total"], "contribution")} in the last 12 months, in three views',
+         [body for _, _, body, _ in sorted(GRAPHS)], 350, [f"GRAPH {n}/{len(GRAPHS)}" for n, *_ in sorted(GRAPHS)],
+         "".join(css for *_, css in GRAPHS))
+
+
 
 # ---------- now showing ----------
 
@@ -384,6 +419,7 @@ def project_text(p):
 
 
 def projects():
+    states, labels = [], []
     for n, p in enumerate(CFG["projects"], 1):
         y, left = 66, ""
         def write(text, width, size, color, step, lead="", bold=False):
@@ -406,8 +442,10 @@ def projects():
                 f'<text x="786" y="{90 + i * 46}" text-anchor="end" font-size="{fit(d, 150, 15):.1f}" fill="{TEXT}">{escape(d)}</text>' for i, (c, d) in enumerate(p["commands"]))
         else:
             right = picture(p["picture"], 456, 72, 342, 168)
-        case(f"project-{n}", project_text(p), f'<g {MONO} fill="{DIM}">{left}{right}</g>', 390, f"PROJECT {n}/3", "project")
-    svg("key-code.svg", 260, 56, "See the code", key("See the code", 260))
+        states.append(f'<g {MONO} fill="{DIM}">{left}{right}</g>')
+        labels.append(f'PROJECT {n}/{len(CFG["projects"])}')
+        svg(f"key-{n}.svg", 260, 56, p["title"], key(p.get("short") or p["repo"].split("/")[-1], 260))
+    case("projects", " ".join(project_text(p) for p in CFG["projects"]), states, 390, labels)
 
 
 # ---------- skills ----------
@@ -479,37 +517,8 @@ def block(text, name, body):
     return pat.sub(lambda m: f"{m[1]}\n{body}\n{m[2]}", text)
 
 
-PARTS = ("screen", "project", "graph")
-ANCHOR = {"screen": "", "project": "#-now-showing", "graph": "#-plot-contributions"}
-
-
-def address(state, changed):
-    """The page showing this mix of screens. All first screens is the profile itself."""
-    user = CFG["user"]
-    page = f"https://github.com/{user}"
-    if any(n > 1 for n in state.values()):
-        page += f"/{user}/blob/main/tv/{page_name(state, changed)}"
-    return page + ANCHOR[changed]
-
-
-def page_name(state, changed):
-    return f'{changed}-{"".join(str(state[p]) for p in PARTS)}.md'
-
-
-def tv_blocks(state, changed=None):
-    total = plural(json.loads(ACTIVITY.read_text())["total"], "contribution") + " in the last 12 months, as a "
-    kind = {1: "weekly line graph", 2: "monthly bar graph", 3: "round monthly graph"}[state["graph"]]
-    project = CFG["projects"][state["project"] - 1]
-    alt = {"screen": {1: terminal_text, 2: about_text, 3: hello_text}[state["screen"]](),
-           "project": project_text(project), "graph": total + kind + "."}
-    out = {}
-    for part, name in zip(PARTS, ("ch", "project", "graph")):
-        url = address({**state, part: state[part] % 3 + 1}, part)
-        glitch = "-glitch" if changed == part else ""
-        out[part] = (f'<p align="center"><a href="{url}"><img src="assets/{name}-{state[part]}{glitch}.svg" width="100%" '
-                     f'alt="{escape(alt[part])} Click for next {part}."></a></p>')
-    out["project"] += f'\n\n<p align="center"><a href="https://github.com/{project["repo"]}"><img src="assets/key-code.svg" width="195" alt="See the code for {escape(project["title"])}"></a></p>'
-    return out
+def picture_block(src, alt, extra=""):
+    return f'<p align="center"><picture><img src="assets/{src}" width="100%" alt="{escape(alt)}"></picture></p>' + extra
 
 
 def write_blocks(blocks):
@@ -518,18 +527,6 @@ def write_blocks(blocks):
     for name, body in blocks.items():
         text = block(text, name, body)
     path.write_text(text)
-    # GitHub runs no scripts, so a click opens a copy of the page with one thing changed.
-    # Only the thing that changed uses its -glitch picture, which glitches once as it loads.
-    (ROOT / "tv").mkdir(exist_ok=True)
-    for numbers in itertools.product((1, 2, 3), repeat=3):
-        if numbers == (1, 1, 1):
-            continue
-        state = dict(zip(PARTS, numbers))
-        for changed in PARTS:
-            page = text
-            for name, body in tv_blocks(state, changed).items():
-                page = block(page, name, body)
-            (ROOT / "tv" / page_name(state, changed)).write_text(page.replace('src="assets/', 'src="../assets/'))
 
 
 def render():
@@ -542,10 +539,18 @@ def render():
         ("streak", f"https://github.com/{user}", streak_alt),
         ("latest", data["latest"]["url"], latest_alt)))
     keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
-    write_blocks({**tv_blocks(dict.fromkeys(PARTS, 1)), "guide": f'<p align="center"><picture><img src="assets/guide.svg" width="100%" alt="{escape(guide_text())}"></picture></p>',
-                  "skills": f'<p align="center"><picture><img src="assets/skills.svg" width="100%" alt="{escape(skills_text())}"></picture></p>',
-                  "links": f'<p align="center">{keys}</p>',
-                  "circles": f'<p align="center">{circles}</p>'})
+    buttons = " ".join(f'<a href="https://github.com/{p["repo"]}"><img src="assets/key-{n}.svg" width="190" alt="See the code for {escape(p["title"])}"></a>'
+                       for n, p in enumerate(CFG["projects"], 1))
+    total = plural(data["total"], "contribution") + " in the last 12 months, as a weekly line, monthly bars and a round radar."
+    write_blocks({
+        "screen": picture_block("monitor.svg", " ".join((terminal_text(), about_text(), hello_text()))),
+        "links": f'<p align="center">{keys}</p>',
+        "project": picture_block("projects.svg", " ".join(project_text(p) for p in CFG["projects"]),
+                                 f'\n\n<p align="center">{buttons}</p>'),
+        "circles": f'<p align="center">{circles}</p>',
+        "graph": picture_block("graph.svg", total),
+        "skills": picture_block("skills.svg", skills_text()),
+        "guide": picture_block("guide.svg", guide_text())})
 
 
 # ---------- inputs ----------

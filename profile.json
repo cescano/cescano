@@ -104,7 +104,8 @@
             1
           ]
         ]
-      }
+      },
+      "short": "Antibiotic genes"
     },
     {
       "title": "Aquatic Detour",
@@ -115,7 +116,8 @@
         "Coded the signal flare, bubble and player sprites",
         "Added the tile drawing system and barriers"
       ],
-      "tools": "JavaScript, HTML Canvas"
+      "tools": "JavaScript, HTML Canvas",
+      "short": "Aquatic Detour"
     },
     {
       "title": "Bobbi-Bomba",
@@ -148,7 +150,8 @@
           "/conganas",
           "Latino STEM figures"
         ]
-      ]
+      ],
+      "short": "Bobbi-Bomba"
     }
   ],
   "coursework": [
