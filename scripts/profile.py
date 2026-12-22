@@ -280,18 +280,18 @@ def smooth(pts):
     return out
 
 
-def case(name, title, content, height, label, what, css=""):
-    """A flat CRT with a sticky note, drawn once still and once with a glitch on arrival."""
-    for suffix, on in (("", False), ("-glitch", True)):
+def case(name, title, content, height, label, what=None, css=""):
+    """A flat CRT. With something to click for, it gets a sticky note and a second copy that glitches on arrival."""
+    for suffix, on in (("", False), ("-glitch", True))[:2 if what else 1]:
         body, extra = tuned(content, height, on)
-        svg(f"{name}{suffix}.svg", 840, height + 78, title, f'''
+        svg(f"{name}{suffix}.svg", 840, height + (78 if what else 50), title, f'''
 <defs>{DEFS}<clipPath id="c"><rect x="12" y="12" width="816" height="{height - 22}" rx="22"/></clipPath></defs>
 <rect x="1" y="1" width="838" height="{height + 48}" rx="28" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
 <g clip-path="url(#c)"><rect width="840" height="{height}" fill="{SCREEN}"/>{body}
 <rect class="roll" width="840" height="70" fill="#8fffd8" opacity=".05"/>
 <rect width="840" height="{height}" fill="url(#scan)" opacity=".7"/><rect width="840" height="{height}" fill="url(#vig)" opacity=".5"/></g>
 <circle cx="46" cy="{height + 21}" r="6" fill="{GREEN}" filter="url(#glow)"/>
-<text x="64" y="{height + 26}" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{label}</text>{sticky(672, height - 24, what)}''', ROLL + css + extra)
+<text x="64" y="{height + 26}" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{label}</text>{sticky(672, height - 24, what) if what else ""}''', ROLL + css + extra)
 
 
 def panel(number, title, total, body, note, css=""):
@@ -410,6 +410,42 @@ def projects():
     svg("key-code.svg", 260, 56, "See the code", key("See the code", 260))
 
 
+# ---------- skills ----------
+
+def skills_text():
+    return (f'Tools: {", ".join(CFG["stack"])}. Coursework: {", ".join(CFG["coursework"])}. '
+            f'Learning now: {"; ".join(CFG["learning"])}.')
+
+
+def skills():
+    out, column = "", {36: 62, 456: 372}
+
+    def say(x, text, color=TEXT, step=None, bold=False, mark=""):
+        nonlocal out
+        lead = f'<tspan fill="{GREEN}">{mark}</tspan>' if mark else ""
+        out += (f'<text x="{x}" y="{column[x]}" font-size="17" fill="{color}" xml:space="preserve"'
+                f'{" font-weight=" + chr(34) + "700" + chr(34) if bold else ""}>{lead}{escape(text)}</text>')
+        column[x] += step or (31 if x == 36 else 25)
+
+    def listing(x, items, width):
+        for item in items:
+            for i, ln in enumerate(textwrap.wrap(item, width)):
+                say(x, ln if i == 0 else "  " + ln, mark="&gt; " if i == 0 else "")
+
+    say(36, "$ ls tools/", GREEN, 34, True)
+    for ln in textwrap.wrap("  ".join(t.replace(" ", "\u00a0") for t in CFG["stack"]), 37, break_on_hyphens=False):
+        say(36, ln)
+    column[36] += 28
+    say(36, "$ cat coursework.txt", GREEN, 34, True)
+    listing(36, CFG["coursework"], 37)
+    say(456, "$ tail -f learning.log", GREEN, 28, True)
+    listing(456, CFG["learning"], 32)
+    out += f'<rect class="cur" x="456" y="{column[456] - 15}" width="10" height="18" fill="{GREEN}"/>'
+    height = max(column.values()) + 26
+    case("skills", skills_text(), f'<g {MONO}>{out}{picture("reading.png", 463, 45, 330, 264)}</g>', height, "NOW STUDYING",
+         css="@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}")
+
+
 # ---------- README blocks ----------
 
 def block(text, name, body):
@@ -475,14 +511,15 @@ def write_blocks(blocks):
 def render():
     data = json.loads(ACTIVITY.read_text())
     days, today, user = data["days"], date.fromisoformat(data["as_of"]), CFG["user"]
-    channels(); stack_scope(); graphs(data, days, today); projects()
+    channels(); stack_scope(); graphs(data, days, today); projects(); skills()
     streak_alt, latest_alt = streak_scope(days, today), latest_scope(data["latest"])
     circles = "".join(f'<a href="{escape(url)}"><img src="assets/scope-{n}.svg" width="32%" alt="{escape(alt)}"></a>' for n, url, alt in (
         ("stack", f"https://github.com/{user}?tab=repositories", "Tech stack: " + ", ".join(CFG["stack"])),
         ("streak", f"https://github.com/{user}", streak_alt),
         ("latest", data["latest"]["url"], latest_alt)))
     keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
-    write_blocks({**tv_blocks(dict.fromkeys(PARTS, 1)), "links": f'<p align="center">{keys}</p>',
+    write_blocks({**tv_blocks(dict.fromkeys(PARTS, 1)), "skills": f'<p align="center"><picture><img src="assets/skills.svg" width="100%" alt="{escape(skills_text())}"></picture></p>',
+                  "links": f'<p align="center">{keys}</p>',
                   "circles": f'<p align="center">{circles}</p>'})
 
 

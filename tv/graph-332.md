@@ -26,6 +26,12 @@
 <p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/graph-333.md#-plot-contributions"><img src="../assets/graph-2-glitch.svg" width="100%" alt="17 contributions in the last 12 months, as a monthly bar graph. Click for next graph."></a></p>
 <!-- graph:end -->
 
+## `$ study --now`
+
+<!-- skills:start -->
+<p align="center"><picture><img src="../assets/skills.svg" width="100%" alt="Tools: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code. Coursework: Machine Learning, Statistical Computing with R, Data Structures &amp; Algorithms, Databases &amp; SQL, Probability &amp; Mathematical Statistics, Bioinformatics / Computational Biology, Communication for STEM Professionals. Learning now: Deep learning and Transformers with Hugging Face; The MERN stack; Causal inference and biostatistics; Deployment: Docker, Streamlit, FastAPI."></picture></p>
+<!-- skills:end -->
+
 ## `$ cat more.txt`
 
 <details>
@@ -42,18 +48,6 @@
 | [Pivot](https://github.com/cescano/Pivot) | Live transcription beside a handwriting canvas, for people who learn visually |
 | [Wave](https://github.com/cescano/Wave) | A community map for finding menstrual products nearby (in progress) |
 | [Predicting-Period-Poverty](https://github.com/cescano/Predicting-Period-Poverty) | A model that flags regions at high risk of period poverty, using public data |
-
-</details>
-
-<details>
-<summary><b>Tools, coursework and what I'm learning</b></summary>
-<br>
-
-**Tools:** `Python` `R` `Java` `C` `C++` `Pandas` `scikit-learn` `TensorFlow` `MongoDB` `Express` `React` `Node.js` `Git` `VS Code`
-
-**Coursework:** Machine Learning, Statistical Computing with R, Data Structures & Algorithms, Databases & SQL, Probability & Mathematical Statistics, Bioinformatics / Computational Biology, Communication for STEM Professionals
-
-**Learning now:** Deep learning and Transformers with Hugging Face, the MERN stack, causal inference and biostatistics, and deployment with Docker, Streamlit and FastAPI
 
 </details>
 

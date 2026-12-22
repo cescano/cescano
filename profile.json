@@ -150,5 +150,20 @@
         ]
       ]
     }
+  ],
+  "coursework": [
+    "Machine Learning",
+    "Statistical Computing with R",
+    "Data Structures & Algorithms",
+    "Databases & SQL",
+    "Probability & Mathematical Statistics",
+    "Bioinformatics / Computational Biology",
+    "Communication for STEM Professionals"
+  ],
+  "learning": [
+    "Deep learning and Transformers with Hugging Face",
+    "The MERN stack",
+    "Causal inference and biostatistics",
+    "Deployment: Docker, Streamlit, FastAPI"
   ]
 }
