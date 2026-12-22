@@ -1,19 +1,10 @@
 <!-- screen:start -->
-<details name="screen" open>
-<summary><kbd>CH 1</kbd> whoami</summary>
-<img src="assets/ch-1.svg" width="100%" alt="Catalina Escano. user: Catalina Escano. study: Computer Science + Statistics. goal: Data science. stack: Python, R, Java, C, C++. home: Sacramento, CA. open to: Internships, research">
-</details>
-<details name="screen">
-<summary><kbd>CH 2</kbd> about me</summary>
-<img src="assets/ch-2.svg" width="100%" alt="Hi, I&#x27;m Catalina. I study Computer Science and Statistics in Sacramento, CA, and I&#x27;m working toward data science. With a foundation in Communications, I love bridging the gap between technical knowledge and human understanding.">
-</details>
-<details name="screen">
-<summary><kbd>CH 3</kbd> say hi</summary>
-<img src="assets/ch-3.svg" width="100%" alt="Open to internships, research and collaborations. Find me on LinkedIn or YouTube.">
-</details>
-
-<p align="center"><a href="https://www.linkedin.com/in/catalinamescano/"><img src="assets/key-linkedin.svg" width="150" alt="LinkedIn"></a> <a href="https://www.youtube.com/@SacCatalyst"><img src="assets/key-youtube.svg" width="150" alt="YouTube"></a></p>
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/ch2.md"><img src="assets/ch-1.svg" width="100%" alt="Catalina Escano. user: Catalina Escano. study: Computer Science + Statistics. goal: Data science. stack: Python, R, Java, C, C++. home: Sacramento, CA. open to: Internships, research Click for the next channel."></a></p>
 <!-- screen:end -->
+
+<!-- links:start -->
+<p align="center"><a href="https://www.linkedin.com/in/catalinamescano/"><img src="assets/key-linkedin.svg" width="150" alt="LinkedIn"></a> <a href="https://www.youtube.com/@SacCatalyst"><img src="assets/key-youtube.svg" width="150" alt="YouTube"></a></p>
+<!-- links:end -->
 
 ## `$ status`
 

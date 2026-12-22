@@ -79,57 +79,49 @@ def monthly(days, today):
     return out
 
 
-# ---------- the cat ----------
-
-FACE = ["..#........#..", ".###......###.", ".#p##....##p#.", ".############.", "##############",
-        "###kk####kk###", "###kk####kk###", "#p####pp####p#", "###k##kk##k###", ".###kk##kk###.", "..##########.."]
-FUR = {"#": "#f5a65b", "p": "#f9a8c0", "k": "#2a1a14"}
-CAT_CSS = ("@keyframes wink{0%,92%,100%{opacity:0}94%,98%{opacity:1}}.lid{opacity:0;animation:wink 4s steps(1) infinite}"
-           "@keyframes float{from{transform:translateY(6px);opacity:0}30%{opacity:1}to{transform:translateY(-34px);opacity:0}}"
-           ".heart{animation:float 3s ease-out infinite}")
-HEART = [".#.#.", "#####", "#####", ".###.", "..#.."]
-
-
-def bitmap(rows, s, colors):
-    return "".join(f'<rect x="{x*s}" y="{y*s}" width="{s+.4}" height="{s+.4}" fill="{colors[c]}"/>'
-                   for y, r in enumerate(rows) for x, c in enumerate(r) if c != ".")
-
-
-def cat(x, y, s, body=""):
-    lids = "".join(f'<rect x="{k*s}" y="{5*s}" width="{2*s+.4}" height="{s+.4}" fill="{FUR["#"]}"/>' for k in (3, 9))
-    glints = "".join(f'<circle cx="{k*s}" cy="{5.6*s}" r="{s*.38}" fill="#fff"/>' for k in (4.4, 10.4))
-    return f'<g transform="translate({x} {y})"><g shape-rendering="crispEdges">{bitmap(FACE, s, FUR)}</g>{glints}<g class="lid" shape-rendering="crispEdges">{lids}</g>{body}</g>'
-
-
-def hearts(x, y, s=4):
-    return "".join(f'<g transform="translate({x+dx} {y+dy})"><g class="heart" style="animation-delay:{t}s">'
-                   f'{bitmap(HEART, s, {"#": PINK})}</g></g>' for dx, dy, t in ((0, 0, 0), (46, 14, 1), (92, -4, 2)))
-
-
 # ---------- monitor channels ----------
 
-def monitor(name, title, channel, screen, css=""):
+def picture(name, x, y, w, h):
+    data = base64.b64encode((ROOT / "assets" / name).read_bytes()).decode()
+    return (f'<rect x="{x-7}" y="{y-7}" width="{w+14}" height="{h+14}" fill="#000" stroke="{GREEN}" stroke-width="2"/>'
+            f'<image href="data:image/png;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}"/>')
+
+
+def monitor(name, title, channel, screen):
+    """One channel. It glitches as it appears, then again every 8 seconds."""
     tube = "M76 40Q420 22 764 40Q790 42 792 68Q802 230 792 392Q790 418 764 420Q420 438 76 420Q50 418 48 392Q38 230 48 68Q50 42 76 40Z"
-    paws = "".join(f'<rect x="{x}" y="-10" width="26" height="22" rx="8" fill="{FUR["#"]}"/>'
-                   f'<path d="M{x+9} 2v7M{x+17} 2v7" stroke="{FUR["k"]}" stroke-width="2" opacity=".5"/>' for x in (616, 690))
-    svg(name, 840, 600, title, f'''
-<defs>{DEFS}<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
-<clipPath id="tube"><path d="{tube}"/></clipPath></defs><g transform="translate(0 60)">
-{cat(618, -58, 7)}
+    bands = ((40, 46), (112, 30), (176, 58), (262, 26), (318, 52), (386, 34))
+    clips = "".join(f'<clipPath id="b{i}"><rect x="0" y="{y}" width="840" height="{h}"/></clipPath>' for i, (y, h) in enumerate(bands))
+    tears = "".join(f'<g class="tear" style="--d:{d}px"><g clip-path="url(#b{i})"><rect y="0" width="840" height="450" fill="#07140f"/>'
+                    f'<use href="#s" x="7" opacity=".7" filter="url(#red)"/><use href="#s" x="-7" opacity=".7" filter="url(#cyan)"/></g></g>'
+                    for i, d in enumerate((46, -70, 30, -40, 64, -26)))
+    css = (ROLL + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}"
+           "@keyframes jump{0%{transform:translate(-16px,10px) skewX(6deg)}2%{transform:translate(12px,-14px)}4%{transform:translate(-6px,4px) skewX(-4deg)}6%{transform:translateY(38px)}8%{transform:translateY(-9px)}10%,100%{transform:none}}"
+           ".jump{animation:jump 8s steps(1) infinite}"
+           "@keyframes tear{0%{opacity:1;transform:translateX(var(--d))}2%{opacity:1;transform:translateX(calc(var(--d)*-.8))}4%{opacity:1;transform:translateX(calc(var(--d)*1.5))}6%{opacity:0}7%{opacity:1;transform:translateX(calc(var(--d)*-.4))}9%,100%{opacity:0}}"
+           ".tear{opacity:0;animation:tear 8s steps(1) infinite}"
+           "@keyframes snow{0%{opacity:.8}1.5%{opacity:.6}3%{opacity:.45}4.5%{opacity:.3}6%{opacity:.15}8%,100%{opacity:0}}"
+           ".snow{opacity:0;animation:snow 8s steps(1) infinite}")
+    svg(name, 840, 544, title, f'''
+<defs>{DEFS}{clips}<radialGradient id="ph" r=".8"><stop stop-color="#0f2a22"/><stop offset="1" stop-color="#050c0a"/></radialGradient>
+<filter id="red"><feColorMatrix values="1 1 1 0 0 0 0 0 0 .1 0 0 0 0 .2 0 0 0 1 0"/></filter>
+<filter id="cyan"><feColorMatrix values="0 0 0 0 0 .6 .6 .6 0 0 1 1 1 0 0 0 0 0 1 0"/></filter>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".35 .9" numOctaves="2" seed="{channel}"/><feColorMatrix values="0 0 0 0 .75 0 0 0 0 1 0 0 0 0 .9 3 3 0 0 -2.6"/></filter>
+<clipPath id="tube"><path d="{tube}"/></clipPath></defs>
 <path d="M300 490h240l26 44H274z" fill="#1f2328"/><rect x="230" y="528" width="380" height="12" rx="6" fill="#30353c"/>
-<rect x="8" y="4" width="824" height="492" rx="34" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>{paws}
+<rect x="8" y="4" width="824" height="492" rx="34" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
 <path d="{tube}" fill="#0c0e11" stroke="#0c0e11" stroke-width="20" stroke-linejoin="round"/>
 <g clip-path="url(#tube)"><path d="{tube}" fill="url(#ph)"/>
-<g class="on" {MONO} font-size="19" fill="{TEXT}">{screen}
-<text x="762" y="396" text-anchor="end" font-size="16" fill="{GREEN}">CH {channel}</text></g>
+<g class="jump"><g id="s" {MONO} font-size="19" fill="{TEXT}">{screen}
+<text x="80" y="402" fill="{DIM}"><tspan fill="{GREEN}">$</tspan> click the screen</text><rect class="cur" x="290" y="386" width="11" height="20" fill="{GREEN}"/>
+<text x="762" y="402" text-anchor="end" font-size="16" fill="{GREEN}">CH {channel}/3</text></g></g>{tears}
+<rect class="snow" x="38" y="22" width="764" height="416" filter="url(#noise)"/>
 <rect class="roll" width="840" height="80" fill="#8fffd8" opacity=".05"/>
 <rect width="840" height="450" fill="url(#scan)"/><rect x="38" y="22" width="764" height="416" fill="url(#vig)"/>
 <path d="M90 52Q420 36 750 52Q600 70 420 74Q200 78 70 130Q66 66 90 52Z" fill="#fff" opacity=".045"/></g>
 <circle cx="776" cy="466" r="6" fill="{GREEN}" filter="url(#glow)"/><rect x="690" y="457" width="60" height="18" rx="9" fill="#1b1e23"/>
 <circle cx="{700 + 20 * (channel - 1)}" cy="466" r="7" fill="#8b939e"/>
-<text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text></g>''',
-        ROLL + CAT_CSS + css + "@keyframes blink{50%{opacity:0}}.cur{animation:blink 1.1s steps(1) infinite}"
-        "@keyframes flicker{0%,100%{opacity:1}48%{opacity:.95}50%{opacity:.88}52%{opacity:.97}}.on{animation:flicker 5s linear infinite}")
+<text x="62" y="472" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{CFG["user"].upper()}</text>''', css)
 
 
 def prompt(cmd):
@@ -145,38 +137,35 @@ def hello_text():
             f'Find me on {" or ".join(l["label"] for l in CFG["links"])}.')
 
 
+def terminal_text():
+    return f'{CFG["name"]}. ' + ". ".join(f"{k}: {v}" for k, v in CFG["neofetch"])
+
+
 def channels():
-    avatar = base64.b64encode((ROOT / "assets/avatar.png").read_bytes()).decode()
     rows = "".join(
         f'<text x="330" y="{142 + i * 33}"><tspan fill="{GREEN}" font-weight="700">{escape(k)}</tspan>'
         f'<tspan x="430">{escape(v)}</tspan></text>' for i, (k, v) in enumerate(CFG["neofetch"]))
     swatches = "".join(f'<rect x="{330 + i * 38}" y="326" width="30" height="16" fill="{c}"/>'
                        for i, c in enumerate(["#f87171", GREEN, AMBER, "#60a5fa", PINK, BLUE, TEXT]))
-    monitor("ch-1.svg", f'{CFG["name"]}. ' + ". ".join(f"{k}: {v}" for k, v in CFG["neofetch"]), 1, f'''
+    face = picture("avatar.png", 87, 129, 200, 200).replace("<image ", '<image style="image-rendering:pixelated" ')
+    monitor("ch-1.svg", terminal_text(), 1, f'''
 <g filter="url(#glow)">{prompt("neofetch --github")}<text x="330" y="90" font-weight="700" fill="{BLUE}">{CFG["user"]}@github</text>
-<path d="M330 104H760" stroke="{LINE}" stroke-width="2"/><rect x="80" y="122" width="214" height="214" fill="none" stroke="{GREEN}" stroke-width="2"/>
-{rows}{swatches}<text x="80" y="392"><tspan fill="{GREEN}">$</tspan> flip the channel</text><rect class="cur" x="296" y="376" width="11" height="20" fill="{GREEN}"/></g>
-<image href="data:image/png;base64,{avatar}" x="87" y="129" width="200" height="200" style="image-rendering:pixelated"/>''')
+<path d="M330 104H760" stroke="{LINE}" stroke-width="2"/>{rows}{swatches}</g>{face}''')
 
-    y, text = 134, ""
+    y, text = 124, ""
     for para in CFG["about"]:
-        for ln in textwrap.wrap(para, 38):
+        for ln in textwrap.wrap(para, 33):
             text += f'<text x="80" y="{y}">{escape(ln)}</text>'
-            y += 28
-        y += 14
-    monitor("ch-2.svg", about_text(), 2, f'<g filter="url(#glow)">{prompt("cat about-me.txt")}{text}</g>{cat(560, 178, 13)}{hearts(590, 140)}')
+            y += 25
+        y += 12
+    monitor("ch-2.svg", about_text(), 2,
+            f'<g filter="url(#glow)" font-size="17">{prompt("cat about-me.txt")}{text}</g>{picture("statistics.png", 446, 82, 310, 291)}')
 
-    asks = "".join(f'<g transform="translate(84 {150 + i * 44})">{bitmap(HEART, 4, {"#": PINK})}</g>'
-                   f'<text x="118" y="{168 + i * 44}" font-size="24" font-weight="700">{escape(t)}</text>'
+    asks = "".join(f'<text x="80" y="{172 + i * 40}" font-size="22" font-weight="700"><tspan fill="{GREEN}">[ OK ]</tspan> {escape(t)}</text>'
                    for i, t in enumerate(CFG["open_to"]))
-    paw = (f'<g class="wave"><rect x="172" y="70" width="34" height="66" rx="15" fill="{FUR["#"]}"/>'
-           f'<circle cx="189" cy="86" r="7" fill="{FUR["p"]}"/></g>')
-    monitor("ch-3.svg", hello_text(), 3, f'''<g filter="url(#glow)">{prompt("say hi")}
-<text x="80" y="130" fill="{BLUE}">Open to</text>{asks}
-<text x="80" y="310">Find me on {escape(" or ".join(l["label"] for l in CFG["links"]))}</text>
-<text x="80" y="338" fill="{DIM}">(buttons are under the monitor)</text></g>{cat(540, 170, 13, paw)}{hearts(570, 134)}''',
-            "@keyframes wave{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(16deg)}80%{transform:rotate(-8deg)}}"
-            ".wave{transform-origin:189px 136px;animation:wave 2.6s ease-in-out infinite}")
+    finds = "".join(f'<text x="80" y="{320 + i * 28}"><tspan fill="{BLUE}">[LINK]</tspan> {escape(l["label"])}</text>' for i, l in enumerate(CFG["links"]))
+    monitor("ch-3.svg", hello_text(), 3, f'''<g filter="url(#glow)">{prompt("systemctl status")}
+<text x="80" y="134" fill="{DIM}">Open to:</text>{asks}<text x="80" y="292" fill="{DIM}">Find me on:</text>{finds}</g>{picture("coding.png", 416, 96, 340, 274)}''')
     for l in CFG["links"]:
         svg(f'key-{l["label"].lower()}.svg', 200, 56, l["label"],
             f'<rect x="2" y="6" width="196" height="48" rx="10" fill="#1b1e23"/><rect x="2" y="2" width="196" height="46" rx="10" fill="#30353c" stroke="#5d646e" stroke-width="2"/>'
@@ -396,6 +385,16 @@ def write_blocks(blocks):
     for name, body in blocks.items():
         text = block(text, name, body)
     path.write_text(text)
+    # GitHub runs no scripts, so a click on the screen opens the same page tuned to the next channel.
+    for n in (2, 3):
+        (ROOT / f"ch{n}.md").write_text(block(text, "screen", screen_block(n)))
+
+
+def screen_block(n):
+    user = CFG["user"]
+    alt = {1: terminal_text, 2: about_text, 3: hello_text}[n]()
+    url = f"https://github.com/{user}" + ("" if n == 3 else f"/{user}/blob/main/ch{n + 1}.md")
+    return f'<p align="center"><a href="{url}"><img src="assets/ch-{n}.svg" width="100%" alt="{escape(alt)} Click for the next channel."></a></p>'
 
 
 def render():
@@ -410,10 +409,7 @@ def render():
     keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
     total = plural(data["total"], "contribution") + " in the last 12 months"
     write_blocks({
-        "screen": switcher("screen", [
-            ("CH 1", "whoami", "ch-1.svg", f'{CFG["name"]}. ' + ". ".join(f"{k}: {v}" for k, v in CFG["neofetch"])),
-            ("CH 2", "about me", "ch-2.svg", about_text()),
-            ("CH 3", "say hi", "ch-3.svg", hello_text())]) + f'\n\n<p align="center">{keys}</p>',
+        "screen": screen_block(1), "links": f'<p align="center">{keys}</p>',
         "circles": f'<p align="center">{circles}</p>',
         "graph": switcher("graph", [
             ("1", "Wave, by week", "graph-wave.svg", total + ", weekly line graph"),
