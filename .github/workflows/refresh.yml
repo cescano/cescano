@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [profile.json, scripts/**, assets/avatar.png, .github/workflows/refresh.yml]
+    paths: [profile.json, scripts/**, "assets/*.png", "assets/*.jpg", .github/workflows/refresh.yml]
 permissions:
   contents: write
 jobs:

@@ -63,5 +63,92 @@
     "Node.js",
     "Git",
     "VS Code"
+  ],
+  "projects": [
+    {
+      "title": "Antibiotic Resistance Gene Prediction",
+      "repo": "cescano/Antibiotic-Resistance-Gene-Prediction",
+      "picture": "chart",
+      "about": "Predicts which class of antibiotics a resistance gene defeats, from its DNA alone.",
+      "did": [
+        "Built the dataset, models and tests across 8 notebooks",
+        "Tested on 122 gene families the model had never seen"
+      ],
+      "tools": "Python, scikit-learn, pandas, BLAST",
+      "chart": {
+        "title": "My model vs BLAST, the standard tool",
+        "names": [
+          "Random Forest",
+          "BLAST"
+        ],
+        "rows": [
+          [
+            "Accuracy",
+            "85.0%",
+            "86.3%",
+            0.85,
+            0.863
+          ],
+          [
+            "Macro F1",
+            "0.47",
+            "0.53",
+            0.469,
+            0.53
+          ],
+          [
+            "Time to predict 1,295 genes",
+            "0.25 s",
+            "12.7 s",
+            0.0197,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Aquatic Detour",
+      "repo": "MnPhilip/ECHOLALIA",
+      "picture": "aquatic-detour.jpg",
+      "about": "An underwater puzzle game made for a university gaming research lab. Senior project, team of 6.",
+      "did": [
+        "Coded the signal flare, bubble and player sprites",
+        "Added the tile drawing system and barriers"
+      ],
+      "tools": "JavaScript, HTML Canvas"
+    },
+    {
+      "title": "Bobbi-Bomba",
+      "repo": "cescano/Bobbi-Bomba",
+      "picture": "commands",
+      "about": "A Discord bot that brings SHPE students STEM jobs, scholarships and events.",
+      "did": [
+        "Wrote 9 slash commands",
+        "Posts a digest of opportunities every week"
+      ],
+      "tools": "Python, discord.py",
+      "commands": [
+        [
+          "/opportunities",
+          "jobs, REUs"
+        ],
+        [
+          "/scholarships",
+          "funding"
+        ],
+        [
+          "/events",
+          "hackathons"
+        ],
+        [
+          "/resumetips",
+          "random tip"
+        ],
+        [
+          "/conganas",
+          "Latino STEM figures"
+        ]
+      ]
+    }
   ]
 }

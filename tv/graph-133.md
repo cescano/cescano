@@ -1,0 +1,60 @@
+<!-- screen:start -->
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/screen-233.md"><img src="../assets/ch-1.svg" width="100%" alt="Catalina Escano. user: Catalina Escano. study: Computer Science + Statistics. goal: Data science. stack: Python, R, Java, C, C++. home: Sacramento, CA. open to: Internships, research Click for next screen."></a></p>
+<!-- screen:end -->
+
+<!-- links:start -->
+<p align="center"><a href="https://www.linkedin.com/in/catalinamescano/"><img src="../assets/key-linkedin.svg" width="150" alt="LinkedIn"></a> <a href="https://www.youtube.com/@SacCatalyst"><img src="../assets/key-youtube.svg" width="150" alt="YouTube"></a></p>
+<!-- links:end -->
+
+## `$ now showing`
+
+<!-- project:start -->
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/project-113.md#-now-showing"><img src="../assets/project-3.svg" width="100%" alt="Bobbi-Bomba. A Discord bot that brings SHPE students STEM jobs, scholarships and events. Wrote 9 slash commands. Posts a digest of opportunities every week. Built with Python, discord.py. Click for next project."></a></p>
+
+<p align="center"><a href="https://github.com/cescano/Bobbi-Bomba"><img src="../assets/key-code.svg" width="195" alt="See the code for Bobbi-Bomba"></a></p>
+<!-- project:end -->
+
+## `$ status`
+
+<!-- circles:start -->
+<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="../assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="../assets/scope-streak.svg" width="32%" alt="Current streak: 0 days. Longest: 1 day"></a><a href="https://github.com/MnPhilip/ECHOLALIA/pull/19"><img src="../assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in MnPhilip/ECHOLALIA, Nov 29, 2026"></a></p>
+<!-- circles:end -->
+
+## `$ plot contributions`
+
+<!-- graph:start -->
+<p align="center"><a href="https://github.com/cescano/cescano/blob/main/tv/graph-131.md#-plot-contributions"><img src="../assets/graph-3-glitch.svg" width="100%" alt="17 contributions in the last 12 months, as a round monthly graph. Click for next graph."></a></p>
+<!-- graph:end -->
+
+## `$ cat more.txt`
+
+<details>
+<summary><b>All my projects</b></summary>
+<br>
+
+| Project | What it does |
+|---|---|
+| [Antibiotic Resistance Gene Prediction](https://github.com/cescano/Antibiotic-Resistance-Gene-Prediction) | Predicts which antibiotics a resistance gene defeats, from its DNA |
+| [Aquatic Detour](https://github.com/MnPhilip/ECHOLALIA) | An underwater puzzle game for a university gaming research lab (team senior project) |
+| [Bobbi-Bomba](https://github.com/cescano/Bobbi-Bomba) | A Discord bot that sends SHPE students STEM jobs, scholarships and events |
+| [Beeline](https://github.com/cescano/Beeline) | Sends the nearest bus straight to a waiting rider (in progress) |
+| [FinEcho](https://github.com/cescano/FinEcho) | A stock sentiment dashboard (in progress) |
+| [Pivot](https://github.com/cescano/Pivot) | Live transcription beside a handwriting canvas, for people who learn visually |
+| [Wave](https://github.com/cescano/Wave) | A community map for finding menstrual products nearby (in progress) |
+| [Predicting-Period-Poverty](https://github.com/cescano/Predicting-Period-Poverty) | A model that flags regions at high risk of period poverty, using public data |
+
+</details>
+
+<details>
+<summary><b>Tools, coursework and what I'm learning</b></summary>
+<br>
+
+**Tools:** `Python` `R` `Java` `C` `C++` `Pandas` `scikit-learn` `TensorFlow` `MongoDB` `Express` `React` `Node.js` `Git` `VS Code`
+
+**Coursework:** Machine Learning, Statistical Computing with R, Data Structures & Algorithms, Databases & SQL, Probability & Mathematical Statistics, Bioinformatics / Computational Biology, Communication for STEM Professionals
+
+**Learning now:** Deep learning and Transformers with Hugging Face, the MERN stack, causal inference and biostatistics, and deployment with Docker, Streamlit and FastAPI
+
+</details>
+
+<sub>She/Her/Hers. Always learning, always building.</sub>

@@ -3,9 +3,8 @@
 
   profile.py fetch            read contributions from GitHub into data/activity.json
   profile.py render           redraw every SVG and the generated README blocks
-  profile.py play TITLE USER  flip one pixel, e.g. "pixel|B|3"
 """
-import base64, json, math, os, re, sys, textwrap, urllib.request
+import base64, itertools, json, math, os, re, sys, textwrap, urllib.request
 from datetime import date, datetime, timedelta
 from html import escape
 from pathlib import Path
@@ -14,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "profile.json").read_text())
-ACTIVITY, PIXELS = ROOT / "data/activity.json", ROOT / "data/pixels.json"
+ACTIVITY = ROOT / "data/activity.json"
 MONO = "font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace\""
 GREEN, BLUE, AMBER, PINK = "#34d399", "#38bdf8", "#fbbf24", "#f472b6"
 TEXT, DIM, SCREEN, LINE = "#e6f4ee", "#8aa39b", "#081210", "#1d3a32"
@@ -84,7 +83,7 @@ def monthly(days, today):
 def picture(name, x, y, w, h):
     data = base64.b64encode((ROOT / "assets" / name).read_bytes()).decode()
     return (f'<rect x="{x-7}" y="{y-7}" width="{w+14}" height="{h+14}" fill="#000" stroke="{GREEN}" stroke-width="2"/>'
-            f'<image href="data:image/png;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}"/>')
+            f'<image href="data:image/{"jpeg" if name.endswith("jpg") else "png"};base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}"/>')
 
 
 GLITCH_CSS = (
@@ -183,9 +182,12 @@ def channels():
     monitor(3, hello_text(), f'''<g filter="url(#glow)">{prompt("systemctl status")}
 <text x="80" y="134" fill="{DIM}">Open to:</text>{asks}<text x="80" y="292" fill="{DIM}">Find me on:</text>{finds}</g>{picture("coding.png", 416, 96, 340, 274)}''')
     for l in CFG["links"]:
-        svg(f'key-{l["label"].lower()}.svg', 200, 56, l["label"],
-            f'<rect x="2" y="6" width="196" height="48" rx="10" fill="#1b1e23"/><rect x="2" y="2" width="196" height="46" rx="10" fill="#30353c" stroke="#5d646e" stroke-width="2"/>'
-            f'<text x="100" y="32" text-anchor="middle" {MONO} font-size="20" font-weight="700" fill="{TEXT}">{escape(l["label"])}</text>')
+        svg(f'key-{l["label"].lower()}.svg', 200, 56, l["label"], key(l["label"], 200))
+
+
+def key(label, width):
+    return (f'<rect x="2" y="6" width="{width-4}" height="48" rx="10" fill="#1b1e23"/><rect x="2" y="2" width="{width-4}" height="46" rx="10" fill="#30353c" stroke="#5d646e" stroke-width="2"/>'
+            f'<text x="{width/2:.0f}" y="32" text-anchor="middle" {MONO} font-size="20" font-weight="700" fill="{TEXT}">{escape(label)}</text>')
 
 
 # ---------- three round screens ----------
@@ -278,19 +280,23 @@ def smooth(pts):
     return out
 
 
-def panel(number, title, total, body, note, css=""):
-    content = f'''<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
-<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>'''
+def case(name, title, content, height, label, what, css=""):
+    """A flat CRT with a sticky note, drawn once still and once with a glitch on arrival."""
     for suffix, on in (("", False), ("-glitch", True)):
-        tuned_body, extra = tuned(content, 350, on)
-        svg(f"graph-{number}{suffix}.svg", 840, 428, title, f'''
-<defs>{DEFS}<clipPath id="c"><rect x="12" y="12" width="816" height="328" rx="22"/></clipPath></defs>
-<rect x="1" y="1" width="838" height="398" rx="28" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
-<g clip-path="url(#c)"><rect width="840" height="350" fill="{SCREEN}"/>{tuned_body}
+        body, extra = tuned(content, height, on)
+        svg(f"{name}{suffix}.svg", 840, height + 78, title, f'''
+<defs>{DEFS}<clipPath id="c"><rect x="12" y="12" width="816" height="{height - 22}" rx="22"/></clipPath></defs>
+<rect x="1" y="1" width="838" height="{height + 48}" rx="28" fill="url(#case)" stroke="#5d646e" stroke-width="2"/>
+<g clip-path="url(#c)"><rect width="840" height="{height}" fill="{SCREEN}"/>{body}
 <rect class="roll" width="840" height="70" fill="#8fffd8" opacity=".05"/>
-<rect width="840" height="350" fill="url(#scan)" opacity=".7"/><rect width="840" height="350" fill="url(#vig)" opacity=".5"/></g>
-<text x="40" y="376" {MONO} font-size="15" font-weight="700" fill="#aab2bd">GRAPH {number}/3</text>
-<circle cx="150" cy="371" r="6" fill="{GREEN}" filter="url(#glow)"/>{sticky(672, 326, "graph")}''', ROLL + css + extra)
+<rect width="840" height="{height}" fill="url(#scan)" opacity=".7"/><rect width="840" height="{height}" fill="url(#vig)" opacity=".5"/></g>
+<circle cx="46" cy="{height + 21}" r="6" fill="{GREEN}" filter="url(#glow)"/>
+<text x="64" y="{height + 26}" {MONO} font-size="15" font-weight="700" fill="#aab2bd">{label}</text>{sticky(672, height - 24, what)}''', ROLL + css + extra)
+
+
+def panel(number, title, total, body, note, css=""):
+    case(f"graph-{number}", title, f'''<text x="36" y="66" {MONO} font-size="27" font-weight="700" fill="{TEXT}">{plural(total, "contribution")} <tspan font-size="17" font-weight="400" fill="{DIM}">in the last 12 months</tspan></text>
+<g {MONO} font-size="14" fill="{DIM}">{body}<text x="36" y="324">{escape(note)}</text></g>''', 350, f"GRAPH {number}/3", "graph", css)
 
 
 def rules(top, L, R, T, B):
@@ -357,11 +363,51 @@ def graphs(data, days, today):
           note or "One slice per month, redrawn daily", SPIN)
 
 
-def pixels():
-    svg("px-off.svg", 60, 50, "off", f'<rect x="4" y="4" width="52" height="42" rx="4" fill="#10231e" stroke="{LINE}" stroke-width="2"/>')
-    svg("px-on.svg", 60, 50, "on", f'<rect class="g" x="4" y="4" width="52" height="42" rx="4" fill="{GREEN}"/>'
-        '<path d="M4 14h52M4 25h52M4 36h52" stroke="#000" stroke-width="2" opacity=".2"/>',
-        "@keyframes glow{50%{opacity:.8}}.g{animation:glow 2.6s ease-in-out infinite}")
+# ---------- now showing ----------
+
+def compare(chart, x, y):
+    """Two bars per row: this project's result, then the one it is measured against."""
+    out = f'<text x="{x}" y="{y}" font-size="16" font-weight="700" fill="{TEXT}">{escape(chart["title"])}</text>'
+    for i, (name, color) in enumerate(zip(chart["names"], (GREEN, BLUE))):
+        out += f'<rect x="{x + i * 160}" y="{y + 16}" width="12" height="12" fill="{color}"/><text x="{x + 19 + i * 160}" y="{y + 27}" font-size="15">{escape(name)}</text>'
+    for k, (label, a, b, fa, fb) in enumerate(chart["rows"]):
+        top = y + 62 + k * 70
+        out += f'<text x="{x}" y="{top}" font-size="15">{escape(label)}</text>'
+        for i, (value, share, color) in enumerate(((a, fa, GREEN), (b, fb, BLUE))):
+            out += (f'<rect x="{x}" y="{top + 9 + i * 20}" width="{max(4, 270 * share):.0f}" height="15" rx="2" fill="{color}"/>'
+                    f'<text x="{x + max(4, 270 * share) + 8:.0f}" y="{top + 22 + i * 20}" font-size="15" font-weight="700" fill="{TEXT}">{escape(value)}</text>')
+    return out
+
+
+def project_text(p):
+    return f'{p["title"]}. {p["about"]} {". ".join(p["did"])}. Built with {p["tools"]}.'
+
+
+def projects():
+    for n, p in enumerate(CFG["projects"], 1):
+        y, left = 66, ""
+        def write(text, width, size, color, step, lead="", bold=False):
+            nonlocal y, left
+            for i, ln in enumerate(textwrap.wrap(text, width)):
+                mark = f'<tspan fill="{GREEN}">{lead if i == 0 else ""}</tspan>' if lead else ""
+                left += f'<text x="{36 + (24 if lead and i else 0)}" y="{y}" font-size="{size}" fill="{color}"{" font-weight=" + chr(34) + "700" + chr(34) if bold else ""}>{mark}{escape(ln)}</text>'
+                y += step
+            y += 12
+        write(p["title"], 24, 25, TEXT, 31, bold=True)
+        write(p["about"], 37, 17, TEXT, 24)
+        for item in p["did"]:
+            write(item, 34, 17, TEXT, 24, lead="&gt; ")
+        write(p["tools"], 37, 17, BLUE, 24)
+        if p["picture"] == "chart":
+            right = compare(p["chart"], 458, 74)
+        elif p["picture"] == "commands":
+            right = f'<rect x="452" y="50" width="348" height="{len(p["commands"]) * 46 + 24}" fill="#0a1a15" stroke="{GREEN}" stroke-width="2"/>' + "".join(
+                f'<text x="470" y="{90 + i * 46}" font-size="16" font-weight="700" fill="{GREEN}">{escape(c)}</text>'
+                f'<text x="786" y="{90 + i * 46}" text-anchor="end" font-size="{fit(d, 150, 15):.1f}" fill="{TEXT}">{escape(d)}</text>' for i, (c, d) in enumerate(p["commands"]))
+        else:
+            right = picture(p["picture"], 456, 72, 342, 168)
+        case(f"project-{n}", project_text(p), f'<g {MONO} fill="{DIM}">{left}{right}</g>', 390, f"PROJECT {n}/3", "project")
+    svg("key-code.svg", 260, 56, "See the code", key("See the code", 260))
 
 
 # ---------- README blocks ----------
@@ -373,41 +419,37 @@ def block(text, name, body):
     return pat.sub(lambda m: f"{m[1]}\n{body}\n{m[2]}", text)
 
 
-def pixel_block():
-    user = CFG["user"]
-    grid = json.loads(PIXELS.read_text())
-    body = quote("Press Create to flip this pixel. The README updates in about a minute.")
-    lines = []
-    for letter, row in zip("ABCDEFG", grid["rows"]):
-        cells = ""
-        for i, px in enumerate(row, 1):
-            state = "on" if px == "#" else "off"
-            url = f"https://github.com/{user}/{user}/issues/new?title={quote(f'pixel|{letter}|{i}')}&amp;body={body}"
-            cells += f'<a href="{url}"><img src="assets/px-{state}.svg" width="7.5%" alt="{letter}{i} {state}"></a>'
-        lines.append(cells)
-    plays = grid["plays"][-5:][::-1]
-    credits = ("Last at the keyboard: " + ", ".join(f"[{p['user']}](https://github.com/{p['user']}) ({p['cell']})" for p in plays)
-               if plays else "Nobody has touched the screen yet. Go first.")
-    return f'<p align="center">{"<br>".join(lines)}</p>\n\n{credits}'
+PARTS = ("screen", "project", "graph")
+ANCHOR = {"screen": "", "project": "#-now-showing", "graph": "#-plot-contributions"}
 
 
-def address(screen, graph, changed):
-    """The page showing this screen and graph. The first pair is the profile itself."""
+def address(state, changed):
+    """The page showing this mix of screens. All first screens is the profile itself."""
     user = CFG["user"]
     page = f"https://github.com/{user}"
-    if (screen, graph) != (1, 1):
-        page += f"/{user}/blob/main/tv/{changed}-{screen}{graph}.md"
-    return page + ("#-plot-contributions" if changed == "graph" else "")
+    if any(n > 1 for n in state.values()):
+        page += f"/{user}/blob/main/tv/{page_name(state, changed)}"
+    return page + ANCHOR[changed]
 
 
-def tv_blocks(screen, graph, changed=None):
-    alt = {1: terminal_text, 2: about_text, 3: hello_text}[screen]()
+def page_name(state, changed):
+    return f'{changed}-{"".join(str(state[p]) for p in PARTS)}.md'
+
+
+def tv_blocks(state, changed=None):
     total = plural(json.loads(ACTIVITY.read_text())["total"], "contribution") + " in the last 12 months, as a "
-    kind = {1: "weekly line graph", 2: "monthly bar graph", 3: "round monthly graph"}[graph]
-    shot = lambda url, src, on, alt: (f'<p align="center"><a href="{url}"><img src="assets/{src}{"-glitch" if on else ""}.svg" '
-                                      f'width="100%" alt="{escape(alt)}"></a></p>')
-    return {"screen": shot(address(screen % 3 + 1, graph, "screen"), f"ch-{screen}", changed == "screen", alt + " Click for next screen."),
-            "graph": shot(address(screen, graph % 3 + 1, "graph"), f"graph-{graph}", changed == "graph", total + kind + ". Click for next graph.")}
+    kind = {1: "weekly line graph", 2: "monthly bar graph", 3: "round monthly graph"}[state["graph"]]
+    project = CFG["projects"][state["project"] - 1]
+    alt = {"screen": {1: terminal_text, 2: about_text, 3: hello_text}[state["screen"]](),
+           "project": project_text(project), "graph": total + kind + "."}
+    out = {}
+    for part, name in zip(PARTS, ("ch", "project", "graph")):
+        url = address({**state, part: state[part] % 3 + 1}, part)
+        glitch = "-glitch" if changed == part else ""
+        out[part] = (f'<p align="center"><a href="{url}"><img src="assets/{name}-{state[part]}{glitch}.svg" width="100%" '
+                     f'alt="{escape(alt[part])} Click for next {part}."></a></p>')
+    out["project"] += f'\n\n<p align="center"><a href="https://github.com/{project["repo"]}"><img src="assets/key-code.svg" width="195" alt="See the code for {escape(project["title"])}"></a></p>'
+    return out
 
 
 def write_blocks(blocks):
@@ -419,29 +461,29 @@ def write_blocks(blocks):
     # GitHub runs no scripts, so a click opens a copy of the page with one thing changed.
     # Only the thing that changed uses its -glitch picture, which glitches once as it loads.
     (ROOT / "tv").mkdir(exist_ok=True)
-    for screen in (1, 2, 3):
-        for graph in (1, 2, 3):
-            for changed in ("screen", "graph"):
-                if (screen, graph) == (1, 1):
-                    continue
-                page = text
-                for name, body in tv_blocks(screen, graph, changed).items():
-                    page = block(page, name, body)
-                (ROOT / f"tv/{changed}-{screen}{graph}.md").write_text(page.replace('src="assets/', 'src="../assets/'))
+    for numbers in itertools.product((1, 2, 3), repeat=3):
+        if numbers == (1, 1, 1):
+            continue
+        state = dict(zip(PARTS, numbers))
+        for changed in PARTS:
+            page = text
+            for name, body in tv_blocks(state, changed).items():
+                page = block(page, name, body)
+            (ROOT / "tv" / page_name(state, changed)).write_text(page.replace('src="assets/', 'src="../assets/'))
 
 
 def render():
     data = json.loads(ACTIVITY.read_text())
     days, today, user = data["days"], date.fromisoformat(data["as_of"]), CFG["user"]
-    channels(); stack_scope(); graphs(data, days, today); pixels()
+    channels(); stack_scope(); graphs(data, days, today); projects()
     streak_alt, latest_alt = streak_scope(days, today), latest_scope(data["latest"])
     circles = "".join(f'<a href="{escape(url)}"><img src="assets/scope-{n}.svg" width="32%" alt="{escape(alt)}"></a>' for n, url, alt in (
         ("stack", f"https://github.com/{user}?tab=repositories", "Tech stack: " + ", ".join(CFG["stack"])),
         ("streak", f"https://github.com/{user}", streak_alt),
         ("latest", data["latest"]["url"], latest_alt)))
     keys = " ".join(f'<a href="{escape(l["url"])}"><img src="assets/key-{l["label"].lower()}.svg" width="150" alt="{escape(l["label"])}"></a>' for l in CFG["links"])
-    write_blocks({**tv_blocks(1, 1), "links": f'<p align="center">{keys}</p>',
-                  "circles": f'<p align="center">{circles}</p>', "pixels": pixel_block()})
+    write_blocks({**tv_blocks(dict.fromkeys(PARTS, 1)), "links": f'<p align="center">{keys}</p>',
+                  "circles": f'<p align="center">{circles}</p>'})
 
 
 # ---------- inputs ----------
@@ -501,23 +543,8 @@ def fetch():
         "days": dict(sorted(days.items())), "latest": newest(c) or old["latest"]}, indent=1) + "\n")
 
 
-def play(title, user):
-    # The title is written by a stranger: accept only an exact move.
-    m = re.fullmatch(r"pixel\|([A-G])\|([1-9]|1[0-2])", title.strip())
-    if not m or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", user):
-        sys.exit("Not a valid move")
-    r, c = "ABCDEFG".index(m[1]), int(m[2]) - 1
-    grid = json.loads(PIXELS.read_text())
-    row = grid["rows"][r]
-    grid["rows"][r] = row[:c] + ("." if row[c] == "#" else "#") + row[c + 1:]
-    grid["plays"] = (grid["plays"] + [{"user": user, "cell": m[1] + m[2]}])[-50:]
-    PIXELS.write_text(json.dumps(grid, indent=1) + "\n")
-    write_blocks({"pixels": pixel_block()})
-
-
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["fetch"]: fetch()
         case ["render"]: render()
-        case ["play", title, user]: play(title, user)
         case _: sys.exit(__doc__)
