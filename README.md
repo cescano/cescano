@@ -17,7 +17,7 @@
 ## `$ status`
 
 <!-- circles:start -->
-<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="assets/scope-streak.svg" width="32%" alt="Current streak: 1 day. Longest: 2 days"></a><a href="https://github.com/cescano/cescano/pull/2"><img src="assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in cescano/cescano, Dec 22, 2026"></a></p>
+<p align="center"><a href="https://github.com/cescano?tab=repositories"><img src="assets/scope-stack.svg" width="32%" alt="Tech stack: Python, R, Java, C, C++, Pandas, scikit-learn, TensorFlow, MongoDB, Express, React, Node.js, Git, VS Code"></a><a href="https://github.com/cescano"><img src="assets/scope-streak.svg" width="32%" alt="Current streak: 0 days. Longest: 2 days"></a><a href="https://github.com/cescano/cescano/pull/2"><img src="assets/scope-latest.svg" width="32%" alt="Latest contribution: Opened a pull request in cescano/cescano, Dec 22, 2026"></a></p>
 <!-- circles:end -->
 
 ## `$ plot contributions`
